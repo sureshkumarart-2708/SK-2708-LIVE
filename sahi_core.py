@@ -637,17 +637,25 @@ def place_live_order(
                 "status": "SYMBOL_NOT_FOUND",
             }
 
-        resp = client.place_order(
-            exchange_segment=seg,
-            symbol=tsym,
-            txn_type=str(txn_type).upper(),
-            qty=int(qty),
-            order_type="MKT",
-            product="M",
-            validity="DAY",
-            price=0,
-            market_protection=-1,
-        ) or {}
+        order_kwargs: Dict[str, Any] = {
+            "exchange_segment": seg,
+            "symbol": tsym,
+            "txn_type": str(txn_type).upper(),
+            "qty": int(qty),
+            "order_type": "MKT",
+            "product": "M",
+            "validity": "DAY",
+            "price": 0,
+            "market_protection": -1,
+        }
+        try:
+            resp = client.place_order(**order_kwargs) or {}
+        except Exception as exc_first:
+            if "variant AMO" in str(exc_first) or "AMO" in str(exc_first):
+                order_kwargs["variant"] = "AMO"
+                resp = client.place_order(**order_kwargs) or {}
+            else:
+                raise
 
         order_ids = list(resp.get("order_ids") or [])
         primary_oid = str(order_ids[0]) if order_ids else ""
