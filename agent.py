@@ -285,6 +285,7 @@ class LiveAgent:
             instrument_id=instrument_id,
             txn_type="B",
             qty=qty,
+            limit_price=float(ltp),
         )
         now_str = sahi_core.ist_now().strftime("%H:%M:%S")
         with self._lock:
@@ -345,6 +346,7 @@ class LiveAgent:
             instrument_id=int(pos["instrument_id"]),
             txn_type="S",
             qty=int(pos["qty"]),
+            limit_price=float(pos.get("live_ltp") or pos.get("entry_ltp") or 0.0),
         )
         now_str = sahi_core.ist_now().strftime("%H:%M:%S")
         with self._lock:

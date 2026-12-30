@@ -612,8 +612,9 @@ def place_live_order(
     instrument_id: int,
     txn_type: str,
     qty: int,
+    limit_price: float = 0.0,
 ) -> Dict[str, Any]:
-    """Place a direct Sahi LIVE market order (BUY='B', SELL='S').
+    """Place a direct Sahi LIVE Limit order (`LMT` at LTP) for BUY='B' or SELL='S'.
 
     If Sahi rejects the order, returns `ok: False` with the EXACT Sahi rejection reason.
     NEVER opens a fake or virtual position.
@@ -627,7 +628,8 @@ def place_live_order(
 
     try:
         client = _get_sahi_client()
-        info = get_instrument_info(symbol_root, int(instrument_id))
+        iid = int(instrument_id)
+        info = get_instrument_info(symbol_root, iid)
         tsym = info["symbol"]
         seg = info["segment"]
         if not tsym:
@@ -637,16 +639,28 @@ def place_live_order(
                 "status": "SYMBOL_NOT_FOUND",
             }
 
+        px_inr = float(limit_price or 0.0)
+        if px_inr <= 0:
+            px_inr = get_live_ltp([iid]).get(iid, 0.0)
+        if px_inr <= 0:
+            return {
+                "ok": False,
+                "error": f"Live LTP unavailable for {tsym} to place LMT order",
+                "status": "NO_LTP",
+            }
+        # Align to 0.05 tick size and convert INR -> paise for Sahi LMT order
+        tick_inr = max(0.05, round(round(px_inr / 0.05) * 0.05, 2))
+        price_paise = max(5, int(round(tick_inr * 100)))
+
         order_kwargs: Dict[str, Any] = {
             "exchange_segment": seg,
             "symbol": tsym,
             "txn_type": str(txn_type).upper(),
             "qty": int(qty),
-            "order_type": "MKT",
+            "order_type": "LMT",
             "product": "M",
             "validity": "DAY",
-            "price": 0,
-            "market_protection": -1,
+            "price": price_paise,
         }
         try:
             resp = client.place_order(**order_kwargs) or {}
