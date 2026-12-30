@@ -1,0 +1,131 @@
+"""Verification tests for v2 Sahi Live Trading System (Layer 1 & Layer 2)."""
+
+import json
+import threading
+import time
+import unittest
+from http.server import ThreadingHTTPServer
+from unittest.mock import patch
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+
+import agent as agent_mod
+import gamma_blast
+import quantum_v3
+import sahi_core
+import server as server_mod
+
+
+def _mock_chain(symbol: str = "NIFTY", spot: float = 24000.0) -> dict:
+    step = 100 if symbol == "SENSEX" else 50
+    strikes = []
+    for i in range(-12, 13):
+        st = int(spot + i * step)
+        ce_ltp = max(2.5, round(150.0 - i * 11.0, 2))
+        pe_ltp = max(2.5, round(150.0 + i * 11.0, 2))
+        strikes.append({
+            "strike": st,
+            "callOi": 100000 + max(0, i) * 15000,
+            "callOiChg": -5000 if i == 2 else 1200,
+            "callLtp": ce_ltp,
+            "callInstrumentId": 100000 + st,
+            "putOi": 100000 + max(0, -i) * 15000,
+            "putOiChg": 2000,
+            "putLtp": pe_ltp,
+            "putInstrumentId": 200000 + st,
+        })
+    return {
+        "symbol": symbol,
+        "expiry": "2026-12-31",
+        "pcr": 1.12,
+        "maxCallOiStrike": int(spot + 4 * step),
+        "maxPutOiStrike": int(spot - 4 * step),
+        "maxPain": int(spot),
+        "spotLtp": spot,
+        "updatedAt": "14:15:00",
+        "strikes": strikes,
+        "strikeCount": len(strikes),
+        "cacheGuard": "LIVE_CHAIN",
+    }
+
+
+class TestV2SahiLive(unittest.TestCase):
+    def test_strict_live_defaults(self) -> None:
+        ag = agent_mod.LiveAgent()
+        cfg = ag.config
+        self.assertEqual(cfg["execution_mode"], "LIVE_ONLY")
+        self.assertEqual(cfg["lot_mode"], "1")
+        self.assertEqual(cfg["strike_mode"], "OTM")
+        self.assertFalse(cfg["vix_shield"])
+        self.assertEqual(cfg["daily_profit_goal"], 0)
+        self.assertEqual(cfg["max_daily_loss"], 0)
+
+    def test_vix_shield_off_bypasses_all_10_guards(self) -> None:
+        ch = _mock_chain("NIFTY", 24000.0)
+        # Create choppy ping-pong spot history
+        hist = [{"ts": 1000.0 + i * 10, "spot": 24000.0 + (15.0 if i % 2 == 0 else -15.0), "vwap": 24000.0} for i in range(20)]
+        q_off = quantum_v3.evaluate_index_quantum("NIFTY", ch, hist, vix_shield=False)
+        q_on = quantum_v3.evaluate_index_quantum("NIFTY", ch, hist, vix_shield=True)
+        self.assertEqual(q_off["active_blocks"], [])
+        self.assertTrue(len(q_on["active_blocks"]) >= 1)
+
+    def test_gamma_blast_strike_picker_12_steps_min_2_inr(self) -> None:
+        ch = _mock_chain("NIFTY", 24000.0)
+        # Small live balance ₹2,500 -> must still find an affordable OTM strike >= ₹2.00 within ±12 steps!
+        pick = gamma_blast.select_strike(
+            symbol="NIFTY",
+            chain=ch,
+            opt_type="CE",
+            available_equity_fno=2500.0,
+            lot_mode="1",
+            strike_mode="OTM",
+            lot_size=75,
+        )
+        self.assertIsNotNone(pick)
+        self.assertGreaterEqual(pick["ltp"], 2.0)
+        self.assertLessEqual(pick["est_cost"], 2500.0)
+        self.assertEqual(pick["lots"], 1)
+
+    def test_manual_buy_never_creates_fake_position_on_sahi_rejection(self) -> None:
+        ag = agent_mod.LiveAgent()
+        with patch.object(sahi_core, "get_sahi_funds", return_value={"ok": True, "available_equity_fno": 5000.0}), \
+             patch.object(sahi_core, "get_instrument_info", return_value={"symbol": "NIFTY26DEC24200CE", "segment": "NFO", "lot_size": 75}), \
+             patch.object(sahi_core, "place_live_order", return_value={"ok": False, "error": "Insufficient margin: required ₹8500, available ₹5000", "status": "REJECTED", "order_id": "261230001"}):
+            res = ag.manual_buy("NIFTY", 24200, "CE", 124200, 113.0)
+            self.assertFalse(res["ok"])
+            self.assertIn("Insufficient margin", res["error"])
+            self.assertIsNone(ag.active_position)
+
+    def test_http_server_snapshot_and_config(self) -> None:
+        ag = agent_mod.LiveAgent()
+        ag.chains["NIFTY"] = _mock_chain("NIFTY", 24000.0)
+        server_mod.LiveRequestHandler.agent = ag
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), server_mod.LiveRequestHandler)
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with urlopen(f"http://127.0.0.1:{port}/api/snapshot", timeout=3) as r:
+                snap = json.loads(r.read().decode())
+                self.assertEqual(snap["config"]["execution_mode"], "LIVE_ONLY")
+                self.assertEqual(len(snap["active_chain"]["strikes"]), 25)
+                self.assertEqual(snap["pipeline"]["total"], 7)
+
+            req = Request(
+                f"http://127.0.0.1:{port}/api/agent/config",
+                data=json.dumps({"vix_shield": True, "lot_mode": "2", "strike_mode": "ATM"}).encode(),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urlopen(req, timeout=3) as r:
+                cfg_res = json.loads(r.read().decode())
+                self.assertTrue(cfg_res["config"]["vix_shield"])
+                self.assertEqual(cfg_res["config"]["lot_mode"], "2")
+                self.assertEqual(cfg_res["config"]["strike_mode"], "ATM")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()
