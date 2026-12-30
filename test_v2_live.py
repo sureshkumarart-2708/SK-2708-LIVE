@@ -97,31 +97,30 @@ class TestV2SahiLive(unittest.TestCase):
             self.assertIsNone(ag.active_position)
 
     def test_http_server_snapshot_and_config(self) -> None:
-        ag = agent_mod.LiveAgent()
-        ag.chains["NIFTY"] = _mock_chain("NIFTY", 24000.0)
-        server_mod.LiveRequestHandler.agent = ag
-        srv = ThreadingHTTPServer(("127.0.0.1", 0), server_mod.LiveRequestHandler)
+        st = server_mod.Layer1CoreState()
+        st.chains["NIFTY"] = _mock_chain("NIFTY", 24000.0)
+        server_mod.Layer1RequestHandler.state = st
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), server_mod.Layer1RequestHandler)
         port = srv.server_address[1]
         t = threading.Thread(target=srv.serve_forever, daemon=True)
         t.start()
         try:
             with urlopen(f"http://127.0.0.1:{port}/api/snapshot", timeout=3) as r:
                 snap = json.loads(r.read().decode())
+                self.assertEqual(snap["layer"], "LAYER_1_CORE")
                 self.assertEqual(snap["config"]["execution_mode"], "LIVE_ONLY")
                 self.assertEqual(len(snap["active_chain"]["strikes"]), 25)
-                self.assertEqual(snap["pipeline"]["total"], 7)
 
             req = Request(
-                f"http://127.0.0.1:{port}/api/agent/config",
-                data=json.dumps({"vix_shield": True, "lot_mode": "2", "strike_mode": "ATM"}).encode(),
+                f"http://127.0.0.1:{port}/api/config",
+                data=json.dumps({"lot_mode": "2", "active_symbol": "SENSEX"}).encode(),
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
             with urlopen(req, timeout=3) as r:
                 cfg_res = json.loads(r.read().decode())
-                self.assertTrue(cfg_res["config"]["vix_shield"])
                 self.assertEqual(cfg_res["config"]["lot_mode"], "2")
-                self.assertEqual(cfg_res["config"]["strike_mode"], "ATM")
+                self.assertEqual(cfg_res["config"]["active_symbol"], "SENSEX")
         finally:
             srv.shutdown()
             srv.server_close()

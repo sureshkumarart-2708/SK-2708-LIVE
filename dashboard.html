@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sahi Live v2 — Quantum & Gamma Desk</title>
+  <title>Sahi Live v2 — Layer 1 Core</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -17,10 +17,6 @@
       --red: #ef4444;
       --red-bg: rgba(239, 68, 68, 0.14);
       --blue: #3b82f6;
-      --blue-bg: rgba(59, 130, 246, 0.16);
-      --amber: #f59e0b;
-      --amber-bg: rgba(245, 158, 11, 0.14);
-      --purple: #a855f7;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -29,12 +25,11 @@
       color: var(--text);
       line-height: 1.4;
       padding: 14px;
-      max-width: 1360px;
+      max-width: 1280px;
       margin: 0 auto;
     }
-    .row { display: flex; gap: 12px; flex-wrap: wrap; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .card {
       background: var(--card);
@@ -66,21 +61,16 @@
     /* 2. Index Cards */
     .idx-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
     .idx-title { font-size: 16px; font-weight: 700; letter-spacing: 0.04em; }
-    .idx-spot { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .idx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 12.5px; margin-bottom: 10px; }
-    .kv { background: var(--card-2); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; }
+    .idx-spot { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .idx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 12.5px; }
+    .kv { background: var(--card-2); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; }
     .kv .k { color: var(--muted); font-size: 11px; }
     .kv .v { font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
-
-    .conv-wrap { margin-top: 6px; }
-    .conv-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
-    .bar-bg { height: 8px; background: #1c263b; border-radius: 99px; overflow: hidden; }
-    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--green)); transition: width 0.3s ease; }
 
     /* 3. Option Chain */
     .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
     .sec-title { font-size: 14px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #cbd5e1; }
-    .btn-group { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+    .btn-group { display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     button {
       cursor: pointer;
       border: 1px solid var(--border);
@@ -94,22 +84,19 @@
     }
     button:hover { border-color: var(--blue); }
     button.active { background: var(--blue); border-color: var(--blue); color: #fff; }
-    button.on { background: var(--green-bg); border-color: var(--green); color: var(--green); }
-    button.off { background: var(--red-bg); border-color: var(--red); color: var(--red); }
-    button.shield-on { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
 
     .toast {
       display: none;
-      padding: 9px 12px;
+      padding: 10px 14px;
       border-radius: 7px;
-      font-size: 12.5px;
+      font-size: 13px;
       margin-bottom: 10px;
       font-weight: 600;
     }
     .toast.ok { display: block; background: var(--green-bg); border: 1px solid var(--green); color: var(--green); }
     .toast.err { display: block; background: var(--red-bg); border: 1px solid var(--red); color: var(--red); }
 
-    .chain-wrap { max-height: 410px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .chain-wrap { max-height: 430px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
     thead th {
       position: sticky; top: 0; background: #161f31; color: var(--muted);
@@ -118,34 +105,20 @@
     tbody td { padding: 6px; text-align: center; border-bottom: 1px solid #1b2436; }
     tbody tr.atm-row { background: rgba(59, 130, 246, 0.14); }
     .strike-cell { font-weight: 700; color: #f8fafc; background: #141c2c; }
-    .buy-ce { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.5); color: var(--green); padding: 3px 8px; font-size: 11px; }
+    .buy-ce { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.5); color: var(--green); padding: 4px 9px; font-size: 11px; }
     .buy-ce:hover { background: var(--green); color: #051b11; }
-    .buy-pe { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.5); color: var(--red); padding: 3px 8px; font-size: 11px; }
+    .buy-pe { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.5); color: var(--red); padding: 4px 9px; font-size: 11px; }
     .buy-pe:hover { background: var(--red); color: #fff; }
 
-    /* 4. Agent Master & Subdivisions */
-    .agent-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
-    .ctrl-block { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ctrl-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
-    .sub-card { background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 11px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-
-    /* 5. Active Position Card */
-    .pos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: center; }
+    /* 4. Active Live Position */
+    .pos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: center; }
     .exit-btn { background: var(--red); border-color: var(--red); color: #fff; padding: 10px 18px; font-size: 13px; font-weight: 700; }
     .exit-btn:hover { opacity: 0.9; }
 
-    /* 6. Collapsible Bottom System Pipeline */
-    .pipe-toggle {
-      width: 100%; display: flex; justify-content: space-between; align-items: center;
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px 16px; font-size: 13px; font-weight: 700; color: #cbd5e1;
+    .footer-bar {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      font-size: 12px; color: var(--muted); padding: 8px 4px;
     }
-    .pipe-grid { display: none; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
-    .pipe-grid.open { display: grid; }
-    .pipe-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 12px; }
-    .pipe-box h4 { font-size: 12px; color: #93c5fd; margin-bottom: 5px; }
-    .pipe-box div { color: var(--muted); margin-top: 2px; }
-    .pipe-box b { color: var(--text); }
   </style>
 </head>
 <body>
@@ -166,46 +139,34 @@
 
   <!-- 2. INDEX CARDS: LEFT = NIFTY 50 | RIGHT = SENSEX -->
   <div class="grid-2">
-    <div class="card" id="card-nifty">
+    <div class="card">
       <div class="idx-head">
         <span class="idx-title">NIFTY 50</span>
         <span class="idx-spot" id="nifty-spot">--</span>
       </div>
       <div class="idx-grid">
-        <div class="kv"><div class="k">VWAP</div><div class="v" id="nifty-vwap">--</div></div>
+        <div class="kv"><div class="k">Expiry</div><div class="v" id="nifty-expiry">--</div></div>
         <div class="kv"><div class="k">PCR | Max Pain</div><div class="v" id="nifty-pcr-mp">-- | --</div></div>
-        <div class="kv"><div class="k pos">▲ CE Buy Trigger</div><div class="v pos" id="nifty-ce-trig">--</div></div>
-        <div class="kv"><div class="k neg">▼ PE Buy Trigger</div><div class="v neg" id="nifty-pe-trig">--</div></div>
-        <div class="kv"><div class="k">Supply Zone</div><div class="v" id="nifty-supply">--</div></div>
-        <div class="kv"><div class="k">Demand Zone</div><div class="v" id="nifty-demand">--</div></div>
-      </div>
-      <div class="conv-wrap">
-        <div class="conv-head"><span>Quantum Conviction</span><b id="nifty-conv-txt">0% · SCANNING</b></div>
-        <div class="bar-bg"><div class="bar-fill" id="nifty-conv-bar" style="width: 0%;"></div></div>
+        <div class="kv"><div class="k">Call OI Wall</div><div class="v" id="nifty-cw">--</div></div>
+        <div class="kv"><div class="k">Put OI Wall</div><div class="v" id="nifty-pw">--</div></div>
       </div>
     </div>
 
-    <div class="card" id="card-sensex">
+    <div class="card">
       <div class="idx-head">
         <span class="idx-title">SENSEX</span>
         <span class="idx-spot" id="sensex-spot">--</span>
       </div>
       <div class="idx-grid">
-        <div class="kv"><div class="k">VWAP</div><div class="v" id="sensex-vwap">--</div></div>
+        <div class="kv"><div class="k">Expiry</div><div class="v" id="sensex-expiry">--</div></div>
         <div class="kv"><div class="k">PCR | Max Pain</div><div class="v" id="sensex-pcr-mp">-- | --</div></div>
-        <div class="kv"><div class="k pos">▲ CE Buy Trigger</div><div class="v pos" id="sensex-ce-trig">--</div></div>
-        <div class="kv"><div class="k neg">▼ PE Buy Trigger</div><div class="v neg" id="sensex-pe-trig">--</div></div>
-        <div class="kv"><div class="k">Supply Zone</div><div class="v" id="sensex-supply">--</div></div>
-        <div class="kv"><div class="k">Demand Zone</div><div class="v" id="sensex-demand">--</div></div>
-      </div>
-      <div class="conv-wrap">
-        <div class="conv-head"><span>Quantum Conviction</span><b id="sensex-conv-txt">0% · SCANNING</b></div>
-        <div class="bar-bg"><div class="bar-fill" id="sensex-conv-bar" style="width: 0%;"></div></div>
+        <div class="kv"><div class="k">Call OI Wall</div><div class="v" id="sensex-cw">--</div></div>
+        <div class="kv"><div class="k">Put OI Wall</div><div class="v" id="sensex-pw">--</div></div>
       </div>
     </div>
   </div>
 
-  <!-- 3. OPTION CHAIN: 25 STRIKES + DIRECT SAHI BUY CE / PE -->
+  <!-- 3. OPTION CHAIN: 25 STRIKES + MANUAL LOT SIZE + DIRECT SAHI BUY CE / PE -->
   <div class="card">
     <div class="sec-head">
       <div>
@@ -213,11 +174,20 @@
         <span class="metric-sub" id="chain-meta" style="margin-left: 8px;">Expiry: --</span>
       </div>
       <div class="btn-group">
+        <span class="metric-sub" style="margin-right: 4px;">Lots:</span>
+        <button data-lot="1" onclick="setCfg({lot_mode:'1'})">1 Lot</button>
+        <button data-lot="2" onclick="setCfg({lot_mode:'2'})">2 Lots</button>
+        <button data-lot="3" onclick="setCfg({lot_mode:'3'})">3 Lots</button>
+        <button data-lot="4" onclick="setCfg({lot_mode:'4'})">4 Lots</button>
+        <button data-lot="AUTO" onclick="setCfg({lot_mode:'AUTO'})">As per Capital</button>
+        <span style="width: 10px;"></span>
         <button id="btn-sym-nifty" class="active" onclick="setCfg({active_symbol:'NIFTY'})">NIFTY</button>
         <button id="btn-sym-sensex" onclick="setCfg({active_symbol:'SENSEX'})">SENSEX</button>
       </div>
     </div>
+
     <div id="order-toast" class="toast"></div>
+
     <div class="chain-wrap">
       <table>
         <thead>
@@ -240,93 +210,34 @@
     </div>
   </div>
 
-  <!-- 4. AGENT (MASTER) + SUB-DIVISIONS -->
-  <div class="card">
-    <div class="agent-controls">
-      <button id="btn-agent" class="off" onclick="toggleCfg('agent_enabled')">🤖 AGENT: OFF</button>
-
-      <div class="ctrl-block">
-        <span class="ctrl-lbl">Lots:</span>
-        <div class="btn-group" id="lot-btns">
-          <button data-lot="1" onclick="setCfg({lot_mode:'1'})">1 Lot</button>
-          <button data-lot="2" onclick="setCfg({lot_mode:'2'})">2 Lots</button>
-          <button data-lot="3" onclick="setCfg({lot_mode:'3'})">3 Lots</button>
-          <button data-lot="4" onclick="setCfg({lot_mode:'4'})">4 Lots</button>
-          <button data-lot="AUTO" onclick="setCfg({lot_mode:'AUTO'})">As per Capital</button>
-        </div>
-      </div>
-
-      <div class="ctrl-block">
-        <span class="ctrl-lbl">Strike:</span>
-        <div class="btn-group" id="strike-btns">
-          <button data-strike="ITM" onclick="setCfg({strike_mode:'ITM'})">ITM</button>
-          <button data-strike="ATM" onclick="setCfg({strike_mode:'ATM'})">ATM</button>
-          <button data-strike="OTM" onclick="setCfg({strike_mode:'OTM'})">OTM</button>
-        </div>
-      </div>
-
-      <button id="btn-shield" onclick="toggleCfg('vix_shield')">🛡️ VIX&gt;14 Shield: OFF</button>
-    </div>
-
-    <div class="grid-2">
-      <div class="sub-card">
-        <div>
-          <div style="font-weight: 700;">⚛️ Quantum Engine</div>
-          <div class="metric-sub" id="sub-quantum-info">BS Greeks · IV Regime · Chop Detector</div>
-        </div>
-        <button id="btn-quantum" class="on" onclick="toggleCfg('quantum_enabled')">ON</button>
-      </div>
-      <div class="sub-card">
-        <div>
-          <div style="font-weight: 700;">⚡ Gamma Blast</div>
-          <div class="metric-sub" id="sub-gamma-info">Coiled-Spring Squeeze · ±12 Steps</div>
-        </div>
-        <button id="btn-gamma" class="on" onclick="toggleCfg('gamma_enabled')">ON</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 5. ACTIVE LIVE POSITION CARD (NO ORDER HISTORY TABLE) -->
+  <!-- 4. ACTIVE LIVE POSITION CARD -->
   <div class="card">
     <div class="sec-head">
       <span class="sec-title">Active Live Position</span>
       <span class="metric-sub" id="pos-source">Sahi Direct Live</span>
     </div>
-    <div id="pos-empty" style="color: var(--muted); font-size: 13px; padding: 8px 0;">
-      No active live Sahi position. Use Agent Auto or Direct Buy CE/PE above.
+    <div id="pos-empty" style="color: var(--muted); font-size: 13px; padding: 6px 0;">
+      No active live Sahi position. Click <b>Buy CE</b> or <b>Buy PE</b> in the Option Chain above to place a live order.
     </div>
     <div id="pos-active" class="pos-grid" style="display: none;">
       <div class="kv"><div class="k">Contract</div><div class="v" id="pos-contract">--</div></div>
       <div class="kv"><div class="k">Qty / Lots</div><div class="v" id="pos-qty">--</div></div>
       <div class="kv"><div class="k">Entry → Live LTP</div><div class="v" id="pos-ltp">--</div></div>
       <div class="kv"><div class="k">Live P&amp;L</div><div class="v" id="pos-pnl">₹ 0.00</div></div>
-      <div class="kv"><div class="k">SL / T1 / T2</div><div class="v" id="pos-targets">--</div></div>
       <div style="text-align: right;">
         <button class="exit-btn" onclick="exitNow()">EXIT NOW</button>
       </div>
     </div>
   </div>
 
-  <!-- 6. COLLAPSIBLE BOTTOM SYSTEM PIPELINE -->
-  <div>
-    <button class="pipe-toggle" onclick="togglePipeline()">
-      <span id="pipe-summary">🔗 SYSTEM &amp; CLOUD PIPELINE · 0/7 CONNECTED</span>
-      <span id="pipe-arrow">▼ Show Details</span>
-    </button>
-    <div id="pipe-grid" class="pipe-grid">
-      <div class="pipe-box" id="pbox-1"><h4>1) GitHub Repo</h4><div id="p1-body">--</div></div>
-      <div class="pipe-box" id="pbox-2"><h4>2) Cloud VM</h4><div id="p2-body">--</div></div>
-      <div class="pipe-box" id="pbox-3"><h4>3) Sahi API</h4><div id="p3-body">--</div></div>
-      <div class="pipe-box" id="pbox-4"><h4>4) Market Feed &amp; Chain</h4><div id="p4-body">--</div></div>
-      <div class="pipe-box" id="pbox-5"><h4>5) Quantum Engine</h4><div id="p5-body">--</div></div>
-      <div class="pipe-box" id="pbox-6"><h4>6) Gamma Blast</h4><div id="p6-body">--</div></div>
-      <div class="pipe-box" id="pbox-7"><h4>7) Agent Live Execution</h4><div id="p7-body">--</div></div>
-    </div>
+  <!-- 5. LAYER 1 SAHI CONNECTION FOOTER -->
+  <div class="footer-bar">
+    <span id="foot-sahi">Sahi API: --</span>
+    <span id="foot-order">Last Order: --</span>
   </div>
 
   <script>
     let latestSnap = null;
-    let pipeOpen = false;
 
     function fmtInr(v) {
       const n = Number(v || 0);
@@ -344,30 +255,18 @@
       const el = document.getElementById("order-toast");
       el.className = "toast " + (isOk ? "ok" : "err");
       el.textContent = msg;
-      setTimeout(() => { if (el.textContent === msg) el.className = "toast"; }, 9000);
-    }
-
-    function togglePipeline() {
-      pipeOpen = !pipeOpen;
-      document.getElementById("pipe-grid").classList.toggle("open", pipeOpen);
-      document.getElementById("pipe-arrow").textContent = pipeOpen ? "▲ Hide Details" : "▼ Show Details";
+      setTimeout(() => { if (el.textContent === msg) el.className = "toast"; }, 10000);
     }
 
     async function setCfg(patch) {
       try {
-        await fetch("/api/agent/config", {
+        await fetch("/api/config", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(patch)
         });
         await fetchSnapshot();
       } catch (e) { console.error(e); }
-    }
-
-    function toggleCfg(key) {
-      if (!latestSnap) return;
-      const cur = Boolean(latestSnap.config[key]);
-      setCfg({ [key]: !cur });
     }
 
     async function manualBuy(symbol, strike, optType, instrumentId, ltp) {
@@ -399,7 +298,7 @@
         const resp = await fetch("/api/order/exit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reason: "MANUAL_EXIT" })
+          body: JSON.stringify({})
         });
         const data = await resp.json();
         if (!data.ok) {
@@ -416,17 +315,10 @@
     function renderIndexCard(prefix, card) {
       if (!card) return;
       document.getElementById(prefix + "-spot").textContent = card.spot ? card.spot.toLocaleString("en-IN") : "--";
-      document.getElementById(prefix + "-vwap").textContent = card.vwap ? card.vwap.toLocaleString("en-IN") : "--";
+      document.getElementById(prefix + "-expiry").textContent = card.expiry || "--";
       document.getElementById(prefix + "-pcr-mp").textContent = (card.pcr || "--") + " | " + (card.max_pain || "--");
-      document.getElementById(prefix + "-ce-trig").textContent = card.ce_trigger || "--";
-      document.getElementById(prefix + "-pe-trig").textContent = card.pe_trigger || "--";
-      const sup = card.supply_zone || {};
-      const dem = card.demand_zone || {};
-      document.getElementById(prefix + "-supply").textContent = sup.low ? (sup.low + " – " + sup.high) : "--";
-      document.getElementById(prefix + "-demand").textContent = dem.low ? (dem.low + " – " + dem.high) : "--";
-      const conv = Number(card.conviction || 0);
-      document.getElementById(prefix + "-conv-txt").textContent = conv + "% · " + (card.verdict || "SCANNING");
-      document.getElementById(prefix + "-conv-bar").style.width = Math.max(0, Math.min(100, conv)) + "%";
+      document.getElementById(prefix + "-cw").textContent = card.call_wall || "--";
+      document.getElementById(prefix + "-pw").textContent = card.put_wall || "--";
     }
 
     function renderChain(chain, activeSym) {
@@ -468,8 +360,7 @@
     function renderSnapshot(snap) {
       latestSnap = snap;
       const f = snap.funds || {};
-      const balEl = document.getElementById("sahi-balance");
-      balEl.textContent = f.ok ? fmtInr(f.available_equity_fno) : "₹ --";
+      document.getElementById("sahi-balance").textContent = f.ok ? fmtInr(f.available_equity_fno) : "₹ --";
       document.getElementById("sahi-balance-sub").textContent = f.ok
         ? ("Real Sahi F&O Balance · Updated " + (f.updated_at || "--") + (f.stale ? " (Cached)" : ""))
         : ("Sahi: " + (f.error || "Not Connected"));
@@ -486,42 +377,17 @@
       const cfg = snap.config || {};
       document.getElementById("btn-sym-nifty").classList.toggle("active", cfg.active_symbol === "NIFTY");
       document.getElementById("btn-sym-sensex").classList.toggle("active", cfg.active_symbol === "SENSEX");
-      renderChain(snap.active_chain, cfg.active_symbol);
-
-      const agBtn = document.getElementById("btn-agent");
-      agBtn.textContent = cfg.agent_enabled ? "🤖 AGENT: ON" : "🤖 AGENT: OFF";
-      agBtn.className = cfg.agent_enabled ? "on" : "off";
-
-      document.querySelectorAll("#lot-btns button").forEach(b => {
+      document.querySelectorAll("button[data-lot]").forEach(b => {
         b.classList.toggle("active", b.getAttribute("data-lot") === String(cfg.lot_mode));
       });
-      document.querySelectorAll("#strike-btns button").forEach(b => {
-        b.classList.toggle("active", b.getAttribute("data-strike") === String(cfg.strike_mode));
-      });
 
-      const shBtn = document.getElementById("btn-shield");
-      shBtn.textContent = cfg.vix_shield ? "🛡️ VIX>14 Shield: ON" : "🛡️ VIX>14 Shield: OFF";
-      shBtn.className = cfg.vix_shield ? "shield-on" : "";
+      renderChain(snap.active_chain, cfg.active_symbol);
 
-      const qBtn = document.getElementById("btn-quantum");
-      qBtn.textContent = cfg.quantum_enabled ? "ON" : "OFF";
-      qBtn.className = cfg.quantum_enabled ? "on" : "off";
-
-      const gBtn = document.getElementById("btn-gamma");
-      gBtn.textContent = cfg.gamma_enabled ? "ON" : "OFF";
-      gBtn.className = cfg.gamma_enabled ? "on" : "off";
-
-      const gCard = snap.gamma_status[cfg.active_symbol] || {};
-      document.getElementById("sub-gamma-info").textContent = (gCard.reason || "Coiling") + " · ±12 Steps (Min ₹2)";
-      const qCard = snap.index_cards[cfg.active_symbol] || {};
-      document.getElementById("sub-quantum-info").textContent =
-        "Regime: " + (qCard.regime || "--") + " · IV: " + (qCard.atm_iv_pct || "--") + "% (" + (qCard.iv_state || "--") + ")";
-
-      // Active Position Card
       const pos = snap.active_position;
       if (!pos) {
         document.getElementById("pos-empty").style.display = "block";
         document.getElementById("pos-active").style.display = "none";
+        document.getElementById("pos-source").textContent = "Sahi Direct Live";
       } else {
         document.getElementById("pos-empty").style.display = "none";
         document.getElementById("pos-active").style.display = "grid";
@@ -532,37 +398,21 @@
         const ppEl = document.getElementById("pos-pnl");
         ppEl.textContent = fmtInr(ppnl);
         ppEl.className = "v " + (ppnl >= 0 ? "pos" : "neg");
-        document.getElementById("pos-targets").textContent = "SL ₹" + pos.sl + " | T1 ₹" + pos.t1 + " | T2 ₹" + pos.t2;
-        document.getElementById("pos-source").textContent = "Source: " + pos.source + " · Order #" + pos.order_id;
+        document.getElementById("pos-source").textContent = "Order #" + pos.order_id;
       }
 
-      // Pipeline
-      const p = snap.pipeline || {};
-      document.getElementById("pipe-summary").textContent =
-        `🔗 SYSTEM & CLOUD PIPELINE · ${p.connected_count || 0}/${p.total || 7} CONNECTED`;
-      document.getElementById("p1-body").innerHTML =
-        `<div>Branch: <b>${p.github?.branch || "--"}</b></div><div>Commit: <b>${p.github?.commit || "--"}</b></div><div>Last Pull: <b>${p.github?.last_pull || "--"}</b></div>`;
-      document.getElementById("p2-body").innerHTML =
-        `<div>IP: <b>${p.vm?.ip || "35.200.252.151"}</b></div><div>nginx + backend: <b>${p.vm?.nginx} / ${p.vm?.backend}</b></div><div>Uptime: <b>${p.vm?.uptime || "--"}</b></div>`;
-      document.getElementById("p3-body").innerHTML =
-        `<div>Static IP: <b>${p.sahi?.static_ip || "35.200.252.151"}</b></div><div>Token Expiry: <b>${p.sahi?.token_expires_at_ist || "--"}</b></div><div>Balance: <b>${f.ok ? fmtInr(f.available_equity_fno) : "--"}</b></div>`;
-      document.getElementById("p4-body").innerHTML =
-        `<div>NIFTY / SENSEX: <b>${p.feed?.nifty_strikes || 0} / ${p.feed?.sensex_strikes || 0} strikes</b></div><div>Last Tick: <b>${p.feed?.last_tick || "--"}</b></div><div>Guard: <b>${p.feed?.cache_guard || "--"}</b></div>`;
-      document.getElementById("p5-body").innerHTML =
-        `<div>Status: <b>${p.quantum?.status || "--"}</b></div><div>NIFTY: <b>${p.quantum?.nifty_regime || "--"}</b></div><div>SENSEX: <b>${p.quantum?.sensex_regime || "--"}</b></div>`;
-      document.getElementById("p6-body").innerHTML =
-        `<div>Status: <b>${p.gamma?.status || "--"}</b></div><div>NIFTY: <b>${p.gamma?.nifty_reason || "--"}</b></div><div>SENSEX: <b>${p.gamma?.sensex_reason || "--"}</b></div>`;
-      document.getElementById("p7-body").innerHTML =
-        `<div>Mode: <b>LIVE ONLY (Direct Sahi)</b></div><div>Last Order: <b>${p.execution?.order_id || "--"}</b></div><div>Status: <b>${p.execution?.status || "IDLE"}</b></div>`;
+      const ss = snap.sahi_status || {};
+      const lo = snap.last_order || {};
+      document.getElementById("foot-sahi").textContent =
+        `${ss.label || "Sahi"} · Static IP: ${ss.static_ip || "35.200.252.151"} · Token Expiry: ${ss.token_expires_at_ist || "--"}`;
+      document.getElementById("foot-order").textContent =
+        `Last Order: ${lo.order_id || "--"} (${lo.status || "IDLE"})`;
     }
 
     async function fetchSnapshot() {
       try {
         const resp = await fetch("/api/snapshot", { cache: "no-store" });
-        if (resp.ok) {
-          const snap = await resp.json();
-          renderSnapshot(snap);
-        }
+        if (resp.ok) renderSnapshot(await resp.json());
       } catch (e) { console.error(e); }
     }
 
