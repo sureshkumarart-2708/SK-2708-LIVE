@@ -733,3 +733,78 @@ def place_live_order(
         }
     except Exception as exc:
         return {"ok": False, "error": str(exc), "status": "ERROR"}
+
+
+_POS_SYNC_CACHE: Dict[str, Any] = {}
+_POS_SYNC_TS: float = 0.0
+
+
+def check_contract_open_in_sahi(contract_symbol: str, ttl_sec: float = 8.0) -> Dict[str, Any]:
+    """Check Sahi live positions & order book to see if `contract_symbol` is still open.
+
+    Used to auto-reconcile when the user exits a trade directly inside the Sahi app.
+    """
+    global _POS_SYNC_CACHE, _POS_SYNC_TS
+    if not contract_symbol or not is_sahi_configured():
+        return {"checked": False, "is_open": True}
+
+    now_ts = time.time()
+    if _POS_SYNC_CACHE.get("symbol") == contract_symbol and (now_ts - _POS_SYNC_TS) < ttl_sec:
+        return dict(_POS_SYNC_CACHE)
+
+    try:
+        client = _get_sahi_client()
+        # 1. Check live positions endpoint if exposed by sahiapi
+        pos_fn = getattr(client, "get_positions", None) or getattr(client, "get_position_list", None)
+        if callable(pos_fn):
+            raw_pos = pos_fn() or {}
+            rows = raw_pos if isinstance(raw_pos, list) else (raw_pos.get("positions") or raw_pos.get("data") or [])
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                rsym = str(row.get("symbol") or row.get("trading_symbol") or "").strip()
+                if rsym == contract_symbol:
+                    net_qty = int(float(row.get("net_qty") or row.get("quantity") or row.get("qty") or 0))
+                    if net_qty <= 0:
+                        sell_avg = _paise_to_inr(row.get("sell_avg") or row.get("sell_price") or 0)
+                        rpnl = row.get("realized_pnl") or row.get("pnl")
+                        res = {
+                            "checked": True,
+                            "is_open": False,
+                            "symbol": contract_symbol,
+                            "exit_price": sell_avg,
+                            "realized_pnl": round(float(rpnl) / 100.0, 2) if rpnl is not None else None,
+                        }
+                        _POS_SYNC_CACHE = res
+                        _POS_SYNC_TS = now_ts
+                        return dict(res)
+                    res = {"checked": True, "is_open": True, "symbol": contract_symbol, "net_qty": net_qty}
+                    _POS_SYNC_CACHE = res
+                    _POS_SYNC_TS = now_ts
+                    return dict(res)
+
+        # 2. Fallback: check recent order list for a COMPLETED SELL order on this contract
+        olist_raw = client.get_order_list() or {}
+        for o in (olist_raw.get("orders") or [])[:20]:
+            if not isinstance(o, dict):
+                continue
+            osym = str(o.get("symbol") or o.get("trading_symbol") or "").strip()
+            txn = str(o.get("txn_type") or o.get("transaction_type") or "").upper()
+            st = str(o.get("status") or o.get("order_status") or "").upper()
+            if osym == contract_symbol and txn in ("S", "SELL") and st in ("COMPLETED", "TRADED", "FILLED", "EXECUTED"):
+                avg_raw = o.get("average_price") or o.get("avg_price") or o.get("filled_price") or o.get("price") or 0
+                res = {
+                    "checked": True,
+                    "is_open": False,
+                    "symbol": contract_symbol,
+                    "exit_price": _paise_to_inr(avg_raw) if avg_raw else 0.0,
+                    "realized_pnl": None,
+                }
+                _POS_SYNC_CACHE = res
+                _POS_SYNC_TS = now_ts
+                return dict(res)
+    except Exception:
+        pass
+
+    return {"checked": False, "is_open": True, "symbol": contract_symbol}
+

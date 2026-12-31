@@ -152,6 +152,14 @@ class LiveAgent:
             pos = dict(self.active_position) if self.active_position else None
 
         if pos:
+            # Auto-reconcile if position was manually exited directly in the Sahi app
+            sync = sahi_core.check_contract_open_in_sahi(pos["contract"], ttl_sec=8.0)
+            if sync.get("checked") and not sync.get("is_open"):
+                with self._lock:
+                    if self.active_position and self.active_position["contract"] == pos["contract"]:
+                        self._close_synced_position_locked(pos, sync)
+                return
+
             iid = int(pos.get("instrument_id") or 0)
             ltp_map = sahi_core.get_live_ltp([iid]) if iid else {}
             live_ltp = ltp_map.get(iid, 0.0)
@@ -334,6 +342,25 @@ class LiveAgent:
             self.funds = sahi_core.get_sahi_funds(ttl_sec=0.0, force=True)
             return {"ok": True, "position": dict(self.active_position), "order": self.last_order_info}
 
+    def _close_synced_position_locked(self, pos: Dict[str, Any], sync: Dict[str, Any]) -> Dict[str, Any]:
+        now_str = sahi_core.ist_now().strftime("%H:%M:%S")
+        exit_px = float(sync.get("exit_price") or 0.0) or float(pos.get("live_ltp") or pos["entry_ltp"])
+        if sync.get("realized_pnl") is not None:
+            trade_pnl = round(float(sync["realized_pnl"]), 2)
+        else:
+            trade_pnl = round((exit_px - float(pos["entry_ltp"])) * int(pos["qty"]), 2)
+        self.realized_pnl = round(self.realized_pnl + trade_pnl, 2)
+        self.active_position = None
+        self.last_order_info = {
+            "order_id": pos.get("order_id") or "--",
+            "status": "EXITED (Sahi App Sync)",
+            "symbol": pos["contract"],
+            "error": None,
+            "time": now_str,
+        }
+        self.funds = sahi_core.get_sahi_funds(ttl_sec=0.0, force=True)
+        return {"ok": True, "exit_price": exit_px, "trade_pnl": trade_pnl, "today_pnl": self.realized_pnl, "synced": True}
+
     def exit_position(self, reason: str = "MANUAL_EXIT") -> Dict[str, Any]:
         """Direct Sahi Live Exit of the active live position."""
         with self._lock:
@@ -349,6 +376,14 @@ class LiveAgent:
             limit_price=float(pos.get("live_ltp") or pos.get("entry_ltp") or 0.0),
         )
         now_str = sahi_core.ist_now().strftime("%H:%M:%S")
+        if not res.get("ok"):
+            # Check if user already exited directly in the Sahi app
+            sync = sahi_core.check_contract_open_in_sahi(pos["contract"], ttl_sec=0.0)
+            if sync.get("checked") and not sync.get("is_open"):
+                with self._lock:
+                    if self.active_position:
+                        return self._close_synced_position_locked(pos, sync)
+
         with self._lock:
             if not res.get("ok"):
                 err_msg = str(res.get("error") or "Sahi exit order rejected")

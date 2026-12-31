@@ -126,6 +126,33 @@ class TestV2SahiLive(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
 
+    def test_sahi_app_manual_exit_auto_sync(self) -> None:
+        ag = agent_mod.LiveAgent()
+        ag.active_position = {
+            "symbol": "NIFTY",
+            "contract": "NIFTY05JAN27P24500",
+            "strike": 24500,
+            "opt_type": "PE",
+            "instrument_id": 2164170,
+            "lots": 1,
+            "qty": 65,
+            "entry_ltp": 12.25,
+            "live_ltp": 14.35,
+            "peak_ltp": 14.45,
+            "sl": 8.57,
+            "t1": 17.15,
+            "t2": 25.73,
+            "pnl": 136.5,
+            "source": "GAMMA_BLAST",
+            "order_id": "26123106003015555843",
+        }
+        with patch.object(sahi_core, "check_contract_open_in_sahi", return_value={"checked": True, "is_open": False, "exit_price": 14.25, "realized_pnl": 130.0}), \
+             patch.object(sahi_core, "get_sahi_funds", return_value={"ok": True, "available_equity_fno": 1082.6}):
+            ag._tick_position_and_auto_entry()
+            self.assertIsNone(ag.active_position)
+            self.assertEqual(ag.realized_pnl, 130.0)
+            self.assertEqual(ag.last_order_info["status"], "EXITED (Sahi App Sync)")
+
 
 if __name__ == "__main__":
     unittest.main()
