@@ -269,6 +269,15 @@
         </div>
       </div>
 
+      <div class="ctrl-block">
+        <span class="ctrl-lbl">Auto Index:</span>
+        <div class="btn-group" id="auto-sym-btns">
+          <button data-asym="SENSEX" onclick="setCfg({auto_symbol_mode:'SENSEX'})">SENSEX Only</button>
+          <button data-asym="NIFTY" onclick="setCfg({auto_symbol_mode:'NIFTY'})">NIFTY Only</button>
+          <button data-asym="BOTH" onclick="setCfg({auto_symbol_mode:'BOTH'})">Both</button>
+        </div>
+      </div>
+
       <button id="btn-shield" onclick="toggleCfg('vix_shield')">🛡️ VIX&gt;14 Shield: OFF</button>
     </div>
 
@@ -517,6 +526,9 @@
       });
       document.querySelectorAll("#strike-btns button").forEach(b => {
         b.classList.toggle("active", b.getAttribute("data-strike") === String(cfg.strike_mode));
+      });
+      document.querySelectorAll("#auto-sym-btns button").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-asym") === String(cfg.auto_symbol_mode || "SENSEX"));
       });
 
       const sf = cfg.shield_filters || {};

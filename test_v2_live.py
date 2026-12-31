@@ -99,6 +99,7 @@ class TestV2SahiLive(unittest.TestCase):
     def test_http_server_snapshot_and_config(self) -> None:
         ag = agent_mod.LiveAgent()
         ag.chains["NIFTY"] = _mock_chain("NIFTY", 24000.0)
+        ag.chains["SENSEX"] = _mock_chain("SENSEX", 81500.0)
         server_mod.LiveRequestHandler.agent = ag
         srv = ThreadingHTTPServer(("127.0.0.1", 0), server_mod.LiveRequestHandler)
         port = srv.server_address[1]
@@ -195,6 +196,18 @@ class TestV2SahiLive(unittest.TestCase):
         pos, reason = gamma_blast.update_trailing_sl(pos, 13.9)
         self.assertIsNotNone(reason)
         self.assertIn("SL Hit", reason)
+
+    def test_auto_symbol_mode_sensex_only(self) -> None:
+        ag = agent_mod.LiveAgent()
+        self.assertEqual(ag.config["auto_symbol_mode"], "SENSEX")
+        ag.update_config({"agent_enabled": True, "auto_symbol_mode": "SENSEX"})
+        ag.funds = {"ok": True, "available_equity_fno": 5000.0}
+        ag.chains["NIFTY"] = _mock_chain("NIFTY", 24000.0)
+        ag.gamma_status["NIFTY"] = {"symbol": "NIFTY", "ready": True, "signal": "CE", "coil_score": 85, "reason": "Breakout"}
+        # SENSEX has no signal -> must NOT enter NIFTY when auto_symbol_mode is SENSEX
+        with patch.object(ag, "_execute_live_buy") as mock_buy:
+            ag._tick_position_and_auto_entry()
+            mock_buy.assert_not_called()
 
 
 if __name__ == "__main__":

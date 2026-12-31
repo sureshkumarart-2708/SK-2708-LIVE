@@ -45,7 +45,8 @@ class LiveAgent:
             "strike_mode": "OTM",  # "ITM", "ATM", "OTM"
             "vix_shield": False,   # Default OFF
             "shield_filters": {k: False for k in quantum_v3.SHIELD_FILTER_KEYS},
-            "active_symbol": "NIFTY",
+            "active_symbol": "SENSEX",
+            "auto_symbol_mode": "SENSEX",  # "SENSEX", "NIFTY", "BOTH"
             "daily_profit_goal": 0,
             "max_daily_loss": 0,
         }
@@ -123,6 +124,10 @@ class LiveAgent:
             if "active_symbol" in updates:
                 asym = "SENSEX" if "SENSEX" in str(updates["active_symbol"]).upper() else "NIFTY"
                 self.config["active_symbol"] = asym
+            if "auto_symbol_mode" in updates:
+                am = str(updates["auto_symbol_mode"]).upper()
+                if am in ("SENSEX", "NIFTY", "BOTH"):
+                    self.config["auto_symbol_mode"] = am
             out = dict(self.config)
             out["shield_filters"] = dict(self.config["shield_filters"])
             return out
@@ -214,8 +219,14 @@ class LiveAgent:
             if not self.funds.get("ok") or avail < 200.0:
                 return
 
-            # Check active symbol first, then the other index
-            order_syms = [self.config["active_symbol"], "SENSEX" if self.config["active_symbol"] == "NIFTY" else "NIFTY"]
+            # Auto-entry index selection (SENSEX Only, NIFTY Only, or Both)
+            amode = str(self.config.get("auto_symbol_mode") or "SENSEX").upper()
+            if amode == "SENSEX":
+                order_syms = ["SENSEX"]
+            elif amode == "NIFTY":
+                order_syms = ["NIFTY"]
+            else:
+                order_syms = [self.config["active_symbol"], "SENSEX" if self.config["active_symbol"] == "NIFTY" else "NIFTY"]
             chosen = None
             for sym in order_syms:
                 q = self.quantum_cards.get(sym) or {}
