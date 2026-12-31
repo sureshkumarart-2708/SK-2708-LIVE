@@ -202,7 +202,7 @@ def get_sahi_status() -> Dict[str, Any]:
 
 
 def _rate_limit_wait() -> None:
-    """Space Sahi API calls by >= 2.5s and respect backoff after SahiRateLimitException."""
+    """Space Sahi API calls by >= 1.1s and respect backoff after SahiRateLimitException."""
     global _LAST_API_CALL_TS
     with _API_RATE_LOCK:
         now = time.time()
@@ -210,8 +210,8 @@ def _rate_limit_wait() -> None:
             time.sleep(min(15.0, _RATE_LIMIT_UNTIL_TS - now))
             now = time.time()
         gap = now - _LAST_API_CALL_TS
-        if gap < 2.5:
-            time.sleep(2.5 - gap)
+        if gap < 1.1:
+            time.sleep(1.1 - gap)
         _LAST_API_CALL_TS = time.time()
 
 
@@ -363,11 +363,11 @@ def get_sahi_funds(ttl_sec: float = 15.0, force: bool = False) -> Dict[str, Any]
 
 
 def fetch_option_chain(
-    underlying: str = "NIFTY", expiry: Optional[str] = None
+    underlying: str = "NIFTY", expiry: Optional[str] = None, ltp_ttl_sec: float = 4.0
 ) -> Optional[Dict[str, Any]]:
     """Fetch 25-Strike Option Chain + Spot for NIFTY or SENSEX.
 
-    Uses 60s full chain refresh + 4s batch `get_ltp` + rate-limit cache fallback
+    Uses 60s full chain refresh + configurable batch `get_ltp` + rate-limit cache fallback
     so `SahiRateLimitException` NEVER blanks the chain.
     """
     global _RATE_LIMIT_UNTIL_TS, _LAST_RATE_LIMIT_MSG
@@ -383,7 +383,7 @@ def fetch_option_chain(
         age = now_ep - float(cached.get("ts", 0.0))
         ltp_age = now_ep - float(cached.get("ltp_ts", 0.0))
         if age < 60.0:
-            if ltp_age >= 4.0:
+            if ltp_age >= max(1.0, float(ltp_ttl_sec)):
                 try:
                     client = _get_sahi_client()
                     uid = _resolve_underlying_id(client, sym_key)

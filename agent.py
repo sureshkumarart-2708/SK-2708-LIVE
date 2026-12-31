@@ -136,7 +136,8 @@ class LiveAgent:
 
         for sym in ("NIFTY", "SENSEX"):
             try:
-                ch = sahi_core.fetch_option_chain(sym)
+                ltp_ttl = 1.5 if sym == self.config["active_symbol"] else 6.0
+                ch = sahi_core.fetch_option_chain(sym, ltp_ttl_sec=ltp_ttl)
             except Exception as exc:
                 ch = sahi_core.get_cached_chain(sym)
                 if ch:

@@ -112,7 +112,7 @@ def _poller_loop(agent: LiveAgent, stop_evt: threading.Event) -> None:
             agent.refresh_market_tick()
         except Exception:
             pass
-        stop_evt.wait(4.0)
+        stop_evt.wait(1.5)
 
 
 def main() -> None:

@@ -593,15 +593,19 @@
         `<div>Mode: <b>LIVE ONLY (Direct Sahi)</b></div><div>Last Order: <b>${p.execution?.order_id || "--"}</b></div><div>Status: <b>${p.execution?.status || "IDLE"}</b></div>`;
     }
 
+    let fetchingSnap = false;
     async function fetchSnapshot() {
+      if (fetchingSnap) return;
+      fetchingSnap = true;
       try {
         const resp = await fetch("/api/snapshot", { cache: "no-store" });
         if (resp.ok) renderSnapshot(await resp.json());
       } catch (e) { console.error(e); }
+      finally { fetchingSnap = false; }
     }
 
     fetchSnapshot();
-    setInterval(fetchSnapshot, 2500);
+    setInterval(fetchSnapshot, 1000);
   </script>
 </body>
 </html>
