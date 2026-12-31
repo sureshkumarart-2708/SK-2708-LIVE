@@ -175,6 +175,27 @@ class TestV2SahiLive(unittest.TestCase):
             ag._tick_position_and_auto_entry()
             mock_buy.assert_not_called()
 
+    def test_t1_profit_lock_trailing(self) -> None:
+        pos = {
+            "entry_ltp": 10.0,
+            "live_ltp": 10.0,
+            "peak_ltp": 10.0,
+            "sl": 7.0,
+            "t1": 14.0,
+            "t2": 21.0,
+            "qty": 65,
+            "source": "GAMMA_BLAST",
+        }
+        # Hit T1 -> SL must immediately lock at 14.0
+        pos, reason = gamma_blast.update_trailing_sl(pos, 14.5)
+        self.assertIsNone(reason)
+        self.assertGreaterEqual(pos["sl"], 14.0)
+        self.assertTrue(pos.get("t1_locked"))
+        # Pull back to 13.9 -> must trigger exit at T1 lock!
+        pos, reason = gamma_blast.update_trailing_sl(pos, 13.9)
+        self.assertIsNotNone(reason)
+        self.assertIn("SL Hit", reason)
+
 
 if __name__ == "__main__":
     unittest.main()

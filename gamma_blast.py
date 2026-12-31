@@ -202,11 +202,11 @@ def update_trailing_sl(pos: Dict[str, Any], live_ltp: float) -> Tuple[Dict[str, 
     t1 = float(pos.get("t1") or 0.0)
     t2 = float(pos.get("t2") or 0.0)
 
-    # Trail SL once T1 is reached
+    # T1 Profit Lock: once T1 is reached, lock SL at T1 minimum and trail upward toward T2
     if t1 > 0 and peak >= t1:
-        be_plus = round(entry * 1.05, 2)
-        rocket_sl = round(peak * 0.85, 2)
-        sl = max(sl, be_plus, rocket_sl)
+        rocket_sl = round(peak * 0.88, 2)
+        sl = max(sl, round(t1, 2), rocket_sl)
+        pos["t1_locked"] = True
 
     pos["live_ltp"] = round(ltp, 2)
     pos["peak_ltp"] = round(peak, 2)
