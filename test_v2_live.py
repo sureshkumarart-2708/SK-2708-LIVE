@@ -209,6 +209,32 @@ class TestV2SahiLive(unittest.TestCase):
             ag._tick_position_and_auto_entry()
             mock_buy.assert_not_called()
 
+    def test_pullback_entry_minus_3pct(self) -> None:
+        ag = agent_mod.LiveAgent()
+        ag.update_config({"pullback_entry": True})
+        with patch.object(sahi_core, "get_sahi_funds", return_value={"ok": True, "available_equity_fno": 5000.0}), \
+             patch.object(sahi_core, "get_instrument_info", return_value={"symbol": "SENSEX26DEC82100CE", "segment": "BFO", "lot_size": 20}), \
+             patch.object(sahi_core, "place_live_order", return_value={"ok": True, "order_id": "123", "symbol": "SENSEX26DEC82100CE", "avg_price": 97.0, "status": "PLACED"}) as mock_ord:
+            res = ag.manual_buy("SENSEX", 82100, "CE", 2090846, 100.0)
+            self.assertTrue(res["ok"])
+            self.assertEqual(mock_ord.call_args.kwargs["limit_price"], 97.0)
+
+    def test_breakeven_lock_plus_15pct(self) -> None:
+        pos = {
+            "entry_ltp": 20.0,
+            "live_ltp": 20.0,
+            "peak_ltp": 20.0,
+            "sl": 14.0,
+            "t1": 28.0,
+            "t2": 42.0,
+            "qty": 20,
+            "source": "GAMMA_BLAST",
+        }
+        pos, reason = gamma_blast.update_trailing_sl(pos, 23.2, breakeven_lock=True)
+        self.assertIsNone(reason)
+        self.assertTrue(pos.get("be_locked"))
+        self.assertEqual(pos["sl"], 20.5)
+
 
 if __name__ == "__main__":
     unittest.main()

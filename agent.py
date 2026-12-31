@@ -47,6 +47,8 @@ class LiveAgent:
             "shield_filters": {k: False for k in quantum_v3.SHIELD_FILTER_KEYS},
             "active_symbol": "SENSEX",
             "auto_symbol_mode": "SENSEX",  # "SENSEX", "NIFTY", "BOTH"
+            "pullback_entry": False,       # Default OFF: -3% LMT pullback entry
+            "breakeven_lock": False,       # Default OFF: +15% -> Cost SL lock
             "daily_profit_goal": 0,
             "max_daily_loss": 0,
         }
@@ -128,6 +130,10 @@ class LiveAgent:
                 am = str(updates["auto_symbol_mode"]).upper()
                 if am in ("SENSEX", "NIFTY", "BOTH"):
                     self.config["auto_symbol_mode"] = am
+            if "pullback_entry" in updates:
+                self.config["pullback_entry"] = bool(updates["pullback_entry"])
+            if "breakeven_lock" in updates:
+                self.config["breakeven_lock"] = bool(updates["breakeven_lock"])
             out = dict(self.config)
             out["shield_filters"] = dict(self.config["shield_filters"])
             return out
@@ -200,7 +206,10 @@ class LiveAgent:
             if live_ltp > 0:
                 with self._lock:
                     if self.active_position:
-                        updated, exit_reason = gamma_blast.update_trailing_sl(self.active_position, live_ltp)
+                        be_on = bool(self.config.get("breakeven_lock", False))
+                        updated, exit_reason = gamma_blast.update_trailing_sl(
+                            self.active_position, live_ltp, breakeven_lock=be_on
+                        )
                         self.active_position = updated
                 if exit_reason and self.config.get("agent_enabled"):
                     self.exit_position(reason=exit_reason)
@@ -323,12 +332,16 @@ class LiveAgent:
         qty: int,
         source: str,
     ) -> Dict[str, Any]:
+        order_limit_px = float(ltp)
+        if self.config.get("pullback_entry") and order_limit_px > 0:
+            order_limit_px = round(max(0.05, order_limit_px * 0.97), 2)
+
         res = sahi_core.place_live_order(
             symbol_root=symbol,
             instrument_id=instrument_id,
             txn_type="B",
             qty=qty,
-            limit_price=float(ltp),
+            limit_price=order_limit_px,
         )
         now_str = sahi_core.ist_now().strftime("%H:%M:%S")
         with self._lock:

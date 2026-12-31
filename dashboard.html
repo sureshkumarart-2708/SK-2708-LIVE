@@ -101,6 +101,14 @@
     }
     .shield-pill.on { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
     .shield-pill.firing { box-shadow: 0 0 0 1px var(--red); border-color: var(--red); color: #fca5a5; }
+    .exec-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .exec-pill {
+      font-size: 12px; padding: 6px 13px; border-radius: 99px;
+      background: #141c2c; border: 1px solid var(--border); color: var(--muted); font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .exec-pill.pb-on { background: rgba(59, 130, 246, 0.18); border-color: #60a5fa; color: #93c5fd; }
+    .exec-pill.be-on { background: var(--green-bg); border-color: var(--green); color: #6ee7b7; }
 
     .toast {
       display: none;
@@ -292,6 +300,12 @@
       <button class="shield-pill" data-sf="midday_strict" onclick="toggleShieldFilter('midday_strict')">🕛 Midday Strict</button>
       <button class="shield-pill" data-sf="open_noise" onclick="toggleShieldFilter('open_noise')">🔔 Open Noise</button>
       <button class="shield-pill" data-sf="gap_open_shield" onclick="toggleShieldFilter('gap_open_shield')">⚡ Gap-Open</button>
+    </div>
+
+    <div class="exec-grid" id="exec-pills">
+      <span class="ctrl-lbl">Smart Execution:</span>
+      <button class="exec-pill" id="btn-pullback" onclick="toggleCfg('pullback_entry')">📉 Pullback Entry (-3%): OFF</button>
+      <button class="exec-pill" id="btn-breakeven" onclick="toggleCfg('breakeven_lock')">🔒 Breakeven Lock (+15% &rarr; Cost): OFF</button>
     </div>
 
     <div class="grid-2">
@@ -555,6 +569,16 @@
         b.classList.toggle("firing", isOn && triggered.has(k));
       });
 
+      const pbBtn = document.getElementById("btn-pullback");
+      const pbOn = Boolean(cfg.pullback_entry);
+      pbBtn.textContent = pbOn ? "📉 Pullback Entry (-3%): ON" : "📉 Pullback Entry (-3%): OFF";
+      pbBtn.className = "exec-pill" + (pbOn ? " pb-on" : "");
+
+      const beBtn = document.getElementById("btn-breakeven");
+      const beOn = Boolean(cfg.breakeven_lock);
+      beBtn.textContent = beOn ? "🔒 Breakeven Lock (+15% → Cost): ON" : "🔒 Breakeven Lock (+15% → Cost): OFF";
+      beBtn.className = "exec-pill" + (beOn ? " be-on" : "");
+
       const qBtn = document.getElementById("btn-quantum");
       qBtn.textContent = cfg.quantum_enabled ? "ON" : "OFF";
       qBtn.className = cfg.quantum_enabled ? "on" : "off";
@@ -582,7 +606,8 @@
         const ppEl = document.getElementById("pos-pnl");
         ppEl.textContent = fmtInr(ppnl);
         ppEl.className = "v " + (ppnl >= 0 ? "pos" : "neg");
-        document.getElementById("pos-targets").textContent = "SL ₹" + pos.sl + " | T1 ₹" + pos.t1 + " | T2 ₹" + pos.t2;
+        const lockTag = pos.t1_locked ? " · 🎯 T1 LOCKED" : (pos.be_locked ? " · 🔒 BE LOCKED" : "");
+        document.getElementById("pos-targets").textContent = "SL ₹" + pos.sl + " | T1 ₹" + pos.t1 + " | T2 ₹" + pos.t2 + lockTag;
         document.getElementById("pos-source").textContent = "Source: " + pos.source + " · Order #" + pos.order_id;
       }
 

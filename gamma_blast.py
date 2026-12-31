@@ -190,8 +190,10 @@ def compute_sl_targets(entry_ltp: float, source: str = "QUANTUM") -> Dict[str, f
     return {"sl": sl, "t1": t1, "t2": t2}
 
 
-def update_trailing_sl(pos: Dict[str, Any], live_ltp: float) -> Tuple[Dict[str, Any], Optional[str]]:
-    """Update peak LTP and rocket trailing SL. Returns (updated_pos, exit_reason_or_None)."""
+def update_trailing_sl(
+    pos: Dict[str, Any], live_ltp: float, breakeven_lock: bool = False
+) -> Tuple[Dict[str, Any], Optional[str]]:
+    """Update peak LTP, optional +15% Breakeven Lock, and T1 Profit Lock. Returns (updated_pos, exit_reason_or_None)."""
     ltp = float(live_ltp or 0.0)
     if ltp <= 0:
         return pos, None
@@ -201,6 +203,13 @@ def update_trailing_sl(pos: Dict[str, Any], live_ltp: float) -> Tuple[Dict[str, 
     sl = float(pos.get("sl") or 0.0)
     t1 = float(pos.get("t1") or 0.0)
     t2 = float(pos.get("t2") or 0.0)
+
+    # Optional Breakeven Lock: once +15% is reached, lock SL at Cost (+₹0.50)
+    if breakeven_lock and entry > 0 and peak >= round(entry * 1.15, 2):
+        be_sl = round(entry + 0.50, 2)
+        if be_sl > sl:
+            sl = be_sl
+        pos["be_locked"] = True
 
     # T1 Profit Lock: once T1 is reached, lock SL at T1 minimum and trail upward toward T2
     if t1 > 0 and peak >= t1:
