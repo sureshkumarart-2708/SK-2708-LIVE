@@ -164,6 +164,17 @@ class TestV2SahiLive(unittest.TestCase):
         q_res = quantum_v3.evaluate_index_quantum("NIFTY", ch, hist, vix_shield=False, shield_filters=cfg["shield_filters"])
         self.assertIn("Anti-Chase |Z|>1.40", q_res["active_blocks"])
 
+    def test_post_exit_cooloff_60s(self) -> None:
+        ag = agent_mod.LiveAgent()
+        ag.update_config({"agent_enabled": True})
+        ag.funds = {"ok": True, "available_equity_fno": 5000.0}
+        ag.chains["NIFTY"] = _mock_chain("NIFTY", 24000.0)
+        ag.gamma_status["NIFTY"] = {"symbol": "NIFTY", "ready": True, "signal": "CE", "coil_score": 80, "reason": "Breakout"}
+        ag._last_exit_ts = time.time() - 10.0  # Exited 10s ago -> must NOT enter before 60s
+        with patch.object(ag, "_execute_live_buy") as mock_buy:
+            ag._tick_position_and_auto_entry()
+            mock_buy.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

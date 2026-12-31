@@ -79,6 +79,7 @@ class LiveAgent:
             "time": "--",
         }
         self._last_auto_entry_ts: float = 0.0
+        self._last_exit_ts: float = 0.0
         self._git_meta: Optional[Dict[str, str]] = None
 
     def _reset_if_new_day_locked(self) -> None:
@@ -203,7 +204,10 @@ class LiveAgent:
         with self._lock:
             if not self.config["agent_enabled"]:
                 return
-            if (time.time() - self._last_auto_entry_ts) < 20.0:
+            now_ep = time.time()
+            if (now_ep - self._last_auto_entry_ts) < 20.0:
+                return
+            if self._last_exit_ts > 0 and (now_ep - self._last_exit_ts) < 60.0:
                 return
             avail = float(self.funds.get("available_equity_fno") or 0.0)
             if not self.funds.get("ok") or avail < 200.0:
@@ -370,6 +374,7 @@ class LiveAgent:
             trade_pnl = round((exit_px - float(pos["entry_ltp"])) * int(pos["qty"]), 2)
         self.realized_pnl = round(self.realized_pnl + trade_pnl, 2)
         self.active_position = None
+        self._last_exit_ts = time.time()
         self.last_order_info = {
             "order_id": pos.get("order_id") or "--",
             "status": "EXITED (Sahi App Sync)",
@@ -419,6 +424,7 @@ class LiveAgent:
             trade_pnl = round((exit_px - float(pos["entry_ltp"])) * int(pos["qty"]), 2)
             self.realized_pnl = round(self.realized_pnl + trade_pnl, 2)
             self.active_position = None
+            self._last_exit_ts = time.time()
             self.last_order_info = {
                 "order_id": res.get("order_id") or "--",
                 "status": f"EXITED ({reason})",
