@@ -44,6 +44,7 @@ class LiveAgent:
             "lot_mode": "1",       # "1", "2", "3", "4", "AUTO"
             "strike_mode": "OTM",  # "ITM", "ATM", "OTM"
             "vix_shield": False,   # Default OFF
+            "shield_filters": {k: False for k in quantum_v3.SHIELD_FILTER_KEYS},
             "active_symbol": "NIFTY",
             "daily_profit_goal": 0,
             "max_daily_loss": 0,
@@ -95,7 +96,21 @@ class LiveAgent:
             if "gamma_enabled" in updates:
                 self.config["gamma_enabled"] = bool(updates["gamma_enabled"])
             if "vix_shield" in updates:
-                self.config["vix_shield"] = bool(updates["vix_shield"])
+                val = bool(updates["vix_shield"])
+                self.config["vix_shield"] = val
+                self.config["shield_filters"] = {k: val for k in quantum_v3.SHIELD_FILTER_KEYS}
+            if "shield_filter_toggle" in updates and isinstance(updates["shield_filter_toggle"], dict):
+                ft = updates["shield_filter_toggle"]
+                fk = str(ft.get("key") or "")
+                if fk in quantum_v3.SHIELD_FILTER_KEYS:
+                    cur = bool(self.config["shield_filters"].get(fk, False))
+                    self.config["shield_filters"][fk] = bool(ft["enabled"]) if "enabled" in ft else (not cur)
+                    self.config["vix_shield"] = all(self.config["shield_filters"].values())
+            if "shield_filters" in updates and isinstance(updates["shield_filters"], dict):
+                for fk, fv in updates["shield_filters"].items():
+                    if fk in quantum_v3.SHIELD_FILTER_KEYS:
+                        self.config["shield_filters"][fk] = bool(fv)
+                self.config["vix_shield"] = all(self.config["shield_filters"].values())
             if "lot_mode" in updates:
                 lm = str(updates["lot_mode"]).upper()
                 if lm in ("1", "2", "3", "4", "AUTO"):
@@ -107,7 +122,9 @@ class LiveAgent:
             if "active_symbol" in updates:
                 asym = "SENSEX" if "SENSEX" in str(updates["active_symbol"]).upper() else "NIFTY"
                 self.config["active_symbol"] = asym
-            return dict(self.config)
+            out = dict(self.config)
+            out["shield_filters"] = dict(self.config["shield_filters"])
+            return out
 
     def refresh_market_tick(self) -> None:
         """Called periodically by background poller to update Funds, Chains, Quantum, Gamma & Live Position."""
@@ -132,12 +149,14 @@ class LiveAgent:
                             {"ts": time.time(), "spot": spot, "vwap": self.quantum_cards[sym].get("vwap", spot)}
                         )
                     vix_sh = bool(self.config["vix_shield"])
+                    sh_filters = dict(self.config["shield_filters"])
                     q_card = quantum_v3.evaluate_index_quantum(
                         sym,
                         ch,
                         list(self.spot_history[sym]),
                         vix_shield=vix_sh,
                         iv_tracker=self.iv_tracker,
+                        shield_filters=sh_filters,
                     )
                     self.quantum_cards[sym] = q_card
                     self.gamma_status[sym] = gamma_blast.evaluate_gamma_blast(

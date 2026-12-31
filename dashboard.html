@@ -94,6 +94,13 @@
     button.on { background: var(--green-bg); border-color: var(--green); color: var(--green); }
     button.off { background: var(--red-bg); border-color: var(--red); color: var(--red); }
     button.shield-on { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+    .shield-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .shield-pill {
+      font-size: 11.5px; padding: 5px 10px; border-radius: 99px;
+      background: #141c2c; border: 1px solid var(--border); color: var(--muted); font-weight: 600;
+    }
+    .shield-pill.on { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+    .shield-pill.firing { box-shadow: 0 0 0 1px var(--red); border-color: var(--red); color: #fca5a5; }
 
     .toast {
       display: none;
@@ -265,6 +272,19 @@
       <button id="btn-shield" onclick="toggleCfg('vix_shield')">🛡️ VIX&gt;14 Shield: OFF</button>
     </div>
 
+    <div class="shield-grid" id="shield-pills">
+      <button class="shield-pill" data-sf="climax_overextended" onclick="toggleShieldFilter('climax_overextended')">🔥 Climax |Z|&ge;2.2</button>
+      <button class="shield-pill" data-sf="chop_zone" onclick="toggleShieldFilter('chop_zone')">〰️ Chop Zone</button>
+      <button class="shield-pill" data-sf="traffic_wall" onclick="toggleShieldFilter('traffic_wall')">🧱 Traffic Wall</button>
+      <button class="shield-pill" data-sf="cvd_zone_warn" onclick="toggleShieldFilter('cvd_zone_warn')">📊 CVD Zone</button>
+      <button class="shield-pill" data-sf="q3_iv_crush" onclick="toggleShieldFilter('q3_iv_crush')">💧 IV Crush</button>
+      <button class="shield-pill" data-sf="q3_skew_filter" onclick="toggleShieldFilter('q3_skew_filter')">⚖️ Skew Filter</button>
+      <button class="shield-pill" data-sf="anti_chase" onclick="toggleShieldFilter('anti_chase')">🛑 Anti-Chase |Z|&gt;1.40</button>
+      <button class="shield-pill" data-sf="midday_strict" onclick="toggleShieldFilter('midday_strict')">🕛 Midday Strict</button>
+      <button class="shield-pill" data-sf="open_noise" onclick="toggleShieldFilter('open_noise')">🔔 Open Noise</button>
+      <button class="shield-pill" data-sf="gap_open_shield" onclick="toggleShieldFilter('gap_open_shield')">⚡ Gap-Open</button>
+    </div>
+
     <div class="grid-2">
       <div class="sub-card">
         <div>
@@ -365,6 +385,10 @@
       if (!latestSnap) return;
       const cur = Boolean(latestSnap.config[key]);
       setCfg({ [key]: !cur });
+    }
+
+    function toggleShieldFilter(key) {
+      setCfg({ shield_filter_toggle: { key } });
     }
 
     async function manualBuy(symbol, strike, optType, instrumentId, ltp) {
@@ -495,9 +519,29 @@
         b.classList.toggle("active", b.getAttribute("data-strike") === String(cfg.strike_mode));
       });
 
+      const sf = cfg.shield_filters || {};
+      const sfValues = Object.values(sf);
+      const onCount = sfValues.filter(Boolean).length;
       const shBtn = document.getElementById("btn-shield");
-      shBtn.textContent = cfg.vix_shield ? "🛡️ VIX>14 Shield: ON" : "🛡️ VIX>14 Shield: OFF";
-      shBtn.className = cfg.vix_shield ? "shield-on" : "";
+      if (onCount === 10 || cfg.vix_shield) {
+        shBtn.textContent = "🛡️ VIX>14 Shield: ON (10/10)";
+        shBtn.className = "shield-on";
+      } else if (onCount > 0) {
+        shBtn.textContent = `🛡️ VIX>14 Shield: CUSTOM (${onCount}/10)`;
+        shBtn.className = "shield-on";
+      } else {
+        shBtn.textContent = "🛡️ VIX>14 Shield: OFF";
+        shBtn.className = "";
+      }
+
+      const qCard = snap.index_cards[cfg.active_symbol] || {};
+      const triggered = new Set(qCard.triggered_filters || []);
+      document.querySelectorAll("#shield-pills button[data-sf]").forEach(b => {
+        const k = b.getAttribute("data-sf");
+        const isOn = Boolean(sf[k]);
+        b.classList.toggle("on", isOn);
+        b.classList.toggle("firing", isOn && triggered.has(k));
+      });
 
       const qBtn = document.getElementById("btn-quantum");
       qBtn.textContent = cfg.quantum_enabled ? "ON" : "OFF";
@@ -509,7 +553,6 @@
 
       const gCard = snap.gamma_status[cfg.active_symbol] || {};
       document.getElementById("sub-gamma-info").textContent = (gCard.reason || "Coiling") + " · ±12 Steps (Min ₹2)";
-      const qCard = snap.index_cards[cfg.active_symbol] || {};
       document.getElementById("sub-quantum-info").textContent =
         "Regime: " + (qCard.regime || "--") + " · IV: " + (qCard.atm_iv_pct || "--") + "% (" + (qCard.iv_state || "--") + ")";
 

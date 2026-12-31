@@ -153,6 +153,17 @@ class TestV2SahiLive(unittest.TestCase):
             self.assertEqual(ag.realized_pnl, 130.0)
             self.assertEqual(ag.last_order_info["status"], "EXITED (Sahi App Sync)")
 
+    def test_individual_shield_filter_toggle(self) -> None:
+        ag = agent_mod.LiveAgent()
+        cfg = ag.update_config({"shield_filter_toggle": {"key": "anti_chase"}})
+        self.assertTrue(cfg["shield_filters"]["anti_chase"])
+        self.assertFalse(cfg["vix_shield"])
+        ch = _mock_chain("NIFTY", 24000.0)
+        ch["spotLtp"] = 24060.0
+        hist = [{"ts": 1000.0 + i * 10, "spot": 24000.0 + (2.0 if i < 19 else 60.0), "vwap": 24000.0} for i in range(20)]
+        q_res = quantum_v3.evaluate_index_quantum("NIFTY", ch, hist, vix_shield=False, shield_filters=cfg["shield_filters"])
+        self.assertIn("Anti-Chase |Z|>1.40", q_res["active_blocks"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -136,7 +136,7 @@ def evaluate_gamma_blast(
             "reason": "Waiting for live spot feed",
         }
 
-    if vix_shield and active_blocks:
+    if active_blocks:
         return {
             "symbol": symbol,
             "ready": False,

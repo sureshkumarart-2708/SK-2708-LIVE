@@ -375,6 +375,33 @@ def analyze_oi_structure(symbol: str, chain: Optional[dict], spot: float, vix_pc
     }
 
 
+SHIELD_FILTER_KEYS = (
+    "climax_overextended",
+    "chop_zone",
+    "traffic_wall",
+    "cvd_zone_warn",
+    "q3_iv_crush",
+    "q3_skew_filter",
+    "anti_chase",
+    "midday_strict",
+    "open_noise",
+    "gap_open_shield",
+)
+
+SHIELD_FILTER_LABELS = {
+    "climax_overextended": "CLIMAX_OVEREXTENDED",
+    "chop_zone": "CHOP_ZONE",
+    "traffic_wall": "TRAFFIC_WALL",
+    "cvd_zone_warn": "CVD Zone Warn",
+    "q3_iv_crush": "Q3 IV_CRUSH",
+    "q3_skew_filter": "Q3 Skew Filter",
+    "anti_chase": "Anti-Chase |Z|>1.40",
+    "midday_strict": "Midday Strict",
+    "open_noise": "Open Noise/Fakeout",
+    "gap_open_shield": "Gap-Open Shield",
+}
+
+
 def evaluate_index_quantum(
     symbol: str,
     chain: Optional[dict],
@@ -382,6 +409,7 @@ def evaluate_index_quantum(
     vix_shield: bool = False,
     iv_tracker: Optional[IvRegimeTracker] = None,
     now_dt: Optional[datetime] = None,
+    shield_filters: Optional[Dict[str, bool]] = None,
 ) -> Dict[str, Any]:
     """Evaluate Quantum v3 card metrics, triggers, zones, conviction, and VIX>14 Shield flags."""
     sym = "SENSEX" if "SENSEX" in str(symbol).upper() else "NIFTY"
@@ -477,27 +505,33 @@ def evaluate_index_quantum(
     pe_iv = float(pe_g.get("iv_pct") or atm_iv_pct)
     skew_diff = abs(ce_iv - pe_iv)
 
-    shield_checks = {
-        "CLIMAX_OVEREXTENDED": abs(z_score) >= 2.2,
-        "CHOP_ZONE": reg["regime"] == "CHOP_RANGE",
-        "TRAFFIC_WALL": bool(
+    raw_checks = {
+        "climax_overextended": abs(z_score) >= 2.2,
+        "chop_zone": reg["regime"] == "CHOP_RANGE",
+        "traffic_wall": bool(
             (direction == "CE" and 0 < oi["wall_dist_up"] < (80.0 if is_sx else 25.0))
             or (direction == "PE" and 0 < oi["wall_dist_dn"] < (80.0 if is_sx else 25.0))
         ),
-        "CVD Zone Warn": bool(
+        "cvd_zone_warn": bool(
             (direction == "CE" and supply_zone["low"] <= spot <= supply_zone["high"])
             or (direction == "PE" and demand_zone["low"] <= spot <= demand_zone["high"])
         ),
-        "Q3 IV_CRUSH": iv_info["iv_state"] == "IV_CRUSH",
-        "Q3 Skew Filter": skew_diff >= 4.5,
-        "Anti-Chase |Z|>1.40": abs(z_score) > 1.40,
-        "Midday Strict": "11:45" <= hhmm <= "13:15" and conviction < 76,
-        "Open Noise/Fakeout": "09:15" <= hhmm <= "09:30",
-        "Gap-Open Shield": "09:15" <= hhmm <= "09:40" and abs(z_score) >= 1.5,
+        "q3_iv_crush": iv_info["iv_state"] == "IV_CRUSH",
+        "q3_skew_filter": skew_diff >= 4.5,
+        "anti_chase": abs(z_score) > 1.40,
+        "midday_strict": "11:45" <= hhmm <= "13:15" and conviction < 76,
+        "open_noise": "09:15" <= hhmm <= "09:30",
+        "gap_open_shield": "09:15" <= hhmm <= "09:40" and abs(z_score) >= 1.5,
     }
 
-    active_blocks = [name for name, hit in shield_checks.items() if hit] if vix_shield else []
-    bypassed_blocks = [name for name, hit in shield_checks.items() if hit] if not vix_shield else []
+    if shield_filters is not None:
+        enabled_map = {k: bool(shield_filters.get(k, False)) for k in SHIELD_FILTER_KEYS}
+    else:
+        enabled_map = {k: bool(vix_shield) for k in SHIELD_FILTER_KEYS}
+
+    active_blocks = [SHIELD_FILTER_LABELS[k] for k, hit in raw_checks.items() if hit and enabled_map.get(k)]
+    bypassed_blocks = [SHIELD_FILTER_LABELS[k] for k, hit in raw_checks.items() if hit and not enabled_map.get(k)]
+    triggered_filters = [k for k, hit in raw_checks.items() if hit]
 
     if active_blocks:
         verdict = f"SHIELD_BLOCK ({active_blocks[0]})"
@@ -528,5 +562,6 @@ def evaluate_index_quantum(
         "oi_bias": oi["oi_bias"],
         "active_blocks": active_blocks,
         "bypassed_blocks": bypassed_blocks,
+        "triggered_filters": triggered_filters,
         "vix_shield": bool(vix_shield),
     }
