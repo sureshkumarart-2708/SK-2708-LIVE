@@ -41,29 +41,33 @@
       margin-bottom: 12px;
     }
 
-    /* 1. Top Bar */
+    /* 1. Top Bar (Strict Left/Right even on Mobile) */
     .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
       background: linear-gradient(135deg, #121a2b, #0e1422);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 14px 18px;
+      padding: 12px 16px;
       margin-bottom: 12px;
-      flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
     }
-    .metric-label { font-size: 11px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; font-weight: 600; }
-    .metric-val { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
-    .metric-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .metric-label { font-size: 11px; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .metric-val { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    @media (min-width: 640px) { .metric-val { font-size: 24px; } }
+    .metric-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
     .pos { color: var(--green); }
     .neg { color: var(--red); }
 
-    /* 2. Index Cards */
+    /* 2. Index Cards & Highlighted NIFTY / SENSEX */
+    .nifty-card { border-color: rgba(56, 189, 248, 0.55) !important; }
+    .sensex-card { border-color: rgba(34, 197, 94, 0.55) !important; }
+    .nifty-badge { color: #38bdf8; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45); padding: 2px 9px; border-radius: 6px; }
+    .sensex-badge { color: #4ade80; background: rgba(34, 197, 94, 0.16); border: 1px solid rgba(34, 197, 94, 0.50); padding: 2px 9px; border-radius: 6px; }
     .idx-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
-    .idx-title { font-size: 16px; font-weight: 700; letter-spacing: 0.04em; }
-    .idx-spot { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .idx-title { font-size: 15px; font-weight: 700; letter-spacing: 0.04em; }
+    .idx-spot { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .idx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 12.5px; margin-bottom: 10px; }
     .kv { background: var(--card-2); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; }
     .kv .k { color: var(--muted); font-size: 11px; }
@@ -91,19 +95,31 @@
     }
     button:hover { border-color: var(--blue); }
     button.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    button.nifty-on { background: rgba(56, 189, 248, 0.18); border: 1.5px solid #38bdf8; color: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.25); }
+    button.sensex-on { background: rgba(34, 197, 94, 0.18); border: 1.5px solid #22c55e; color: #4ade80; box-shadow: 0 0 8px rgba(34, 197, 94, 0.28); }
+    button.both-on { background: rgba(167, 139, 250, 0.18); border: 1.5px solid #a78bfa; color: #c4b5fd; box-shadow: 0 0 8px rgba(167, 139, 250, 0.25); }
     button.on { background: var(--green-bg); border-color: var(--green); color: var(--green); }
     button.off { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+    button.apc-on { background: rgba(59, 130, 246, 0.18); border: 1.5px solid #60a5fa; color: #93c5fd; }
     button.shield-on { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
-    .shield-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+    .shield-section { border-top: 1px solid var(--border); padding-top: 10px; margin-bottom: 12px; }
+    .shield-hdr { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; font-size: 12.5px; }
+    .shield-group-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 7px; }
+    .shield-group-lbl { font-size: 12px; color: var(--muted); font-weight: 600; width: 155px; flex-shrink: 0; }
+    .shield-pills-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
     .shield-pill {
-      font-size: 11.5px; padding: 5px 10px; border-radius: 99px;
+      font-size: 12px; padding: 5px 12px; border-radius: 99px;
       background: #141c2c; border: 1px solid var(--border); color: var(--muted); font-weight: 600;
     }
-    .shield-pill.on { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
-    .shield-pill.firing { box-shadow: 0 0 0 1px var(--red); border-color: var(--red); color: #fca5a5; }
-    .exec-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .shield-pill.on {
+      background: rgba(245, 158, 11, 0.14); border: 1.5px solid #f59e0b; color: #fcd34d;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.22);
+    }
+    .shield-pill.firing { box-shadow: 0 0 0 1.5px var(--red); border-color: var(--red); color: #fca5a5; }
+    .exec-grid { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; align-items: center; padding-top: 10px; border-top: 1px solid var(--border); }
     .exec-pill {
-      font-size: 12px; padding: 6px 13px; border-radius: 99px;
+      font-size: 12px; padding: 6px 12px; border-radius: 99px;
       background: #141c2c; border: 1px solid var(--border); color: var(--muted); font-weight: 700;
       display: inline-flex; align-items: center; gap: 6px;
     }
@@ -111,7 +127,11 @@
     .exec-pill.be-on { background: var(--green-bg); border-color: var(--green); color: #6ee7b7; }
     .exec-pill.chaser-on { background: rgba(245, 158, 11, 0.18); border-color: #fbbf24; color: #fde68a; }
     .exec-pill.alpha-on { background: rgba(168, 85, 247, 0.20); border-color: #c084fc; color: #e9d5ff; }
-    .alpha-box { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; padding: 8px 10px; background: #101726; border: 1px solid var(--border); border-radius: 8px; }
+    .alpha-box { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; align-items: center; }
+    .conflict-banner {
+      display: none; background: rgba(245, 158, 11, 0.12); border: 1px solid var(--amber);
+      color: #fcd34d; border-radius: 8px; padding: 7px 11px; font-size: 12px; margin-bottom: 10px;
+    }
 
     .toast {
       display: none;
@@ -167,24 +187,24 @@
 
   <!-- 1. TOP BAR -->
   <div class="topbar">
-    <div>
-      <div class="metric-label">Sahi Cash Balance (LIVE ONLY)</div>
+    <div style="min-width: 0;">
+      <div class="metric-label">Sahi Cash Balance (LIVE)</div>
       <div class="metric-val" id="sahi-balance">₹ --</div>
       <div class="metric-sub" id="sahi-balance-sub">Connecting to Sahi API...</div>
     </div>
-    <div style="text-align: right;">
+    <div style="min-width: 0; text-align: right;">
       <div class="metric-label">Today P&amp;L</div>
       <div class="metric-val" id="today-pnl">₹ 0.00</div>
       <div class="metric-sub" id="last-tick-sub">Last sync: --</div>
     </div>
   </div>
 
-  <!-- 2. INDEX CARDS: LEFT = NIFTY 50 | RIGHT = SENSEX -->
+  <!-- 2. INDEX CARDS: LEFT = NIFTY 50 (Cyan) | RIGHT = SENSEX (Emerald Green) -->
   <div class="grid-2">
-    <div class="card">
+    <div class="card nifty-card">
       <div class="idx-head">
-        <span class="idx-title">NIFTY 50</span>
-        <span class="idx-spot" id="nifty-spot">--</span>
+        <span class="idx-title nifty-badge">NIFTY 50</span>
+        <span class="idx-spot" id="nifty-spot" style="color: #7dd3fc;">--</span>
       </div>
       <div class="idx-grid">
         <div class="kv"><div class="k">VWAP</div><div class="v" id="nifty-vwap">--</div></div>
@@ -196,14 +216,14 @@
       </div>
       <div class="conv-wrap">
         <div class="conv-head"><span>Quantum Conviction</span><b id="nifty-conv-txt">0% · SCANNING</b></div>
-        <div class="bar-bg"><div class="bar-fill" id="nifty-conv-bar" style="width: 0%;"></div></div>
+        <div class="bar-bg"><div class="bar-fill" id="nifty-conv-bar" style="width: 0%; background: #38bdf8;"></div></div>
       </div>
     </div>
 
-    <div class="card">
+    <div class="card sensex-card">
       <div class="idx-head">
-        <span class="idx-title">SENSEX</span>
-        <span class="idx-spot" id="sensex-spot">--</span>
+        <span class="idx-title sensex-badge">SENSEX</span>
+        <span class="idx-spot" id="sensex-spot" style="color: #86efac;">--</span>
       </div>
       <div class="idx-grid">
         <div class="kv"><div class="k">VWAP</div><div class="v" id="sensex-vwap">--</div></div>
@@ -215,7 +235,7 @@
       </div>
       <div class="conv-wrap">
         <div class="conv-head"><span>Quantum Conviction</span><b id="sensex-conv-txt">0% · SCANNING</b></div>
-        <div class="bar-bg"><div class="bar-fill" id="sensex-conv-bar" style="width: 0%;"></div></div>
+        <div class="bar-bg"><div class="bar-fill" id="sensex-conv-bar" style="width: 0%; background: #22c55e;"></div></div>
       </div>
     </div>
   </div>
@@ -228,7 +248,7 @@
         <span class="metric-sub" id="chain-meta" style="margin-left: 8px;">Expiry: --</span>
       </div>
       <div class="btn-group">
-        <button id="btn-sym-nifty" class="active" onclick="setCfg({active_symbol:'NIFTY'})">NIFTY</button>
+        <button id="btn-sym-nifty" class="nifty-on" onclick="setCfg({active_symbol:'NIFTY'})">NIFTY</button>
         <button id="btn-sym-sensex" onclick="setCfg({active_symbol:'SENSEX'})">SENSEX</button>
       </div>
     </div>
@@ -255,21 +275,12 @@
     </div>
   </div>
 
-  <!-- 4. AGENT (MASTER) + SUB-DIVISIONS -->
+  <!-- 4. AGENT (MASTER) + APC + ALPHA + EXECUTION & CAPITAL GUARD + VIX SHIELD -->
   <div class="card">
+    <!-- 4.1 Top Row: AGENT + APC + Strike + Auto Index -->
     <div class="agent-controls">
       <button id="btn-agent" class="off" onclick="toggleCfg('agent_enabled')">🤖 AGENT: OFF</button>
-
-      <div class="ctrl-block">
-        <span class="ctrl-lbl">Lots:</span>
-        <div class="btn-group" id="lot-btns">
-          <button data-lot="1" onclick="setCfg({lot_mode:'1'})">1 Lot</button>
-          <button data-lot="2" onclick="setCfg({lot_mode:'2'})">2 Lots</button>
-          <button data-lot="3" onclick="setCfg({lot_mode:'3'})">3 Lots</button>
-          <button data-lot="4" onclick="setCfg({lot_mode:'4'})">4 Lots</button>
-          <button data-lot="AUTO" onclick="setCfg({lot_mode:'AUTO'})">As per Capital</button>
-        </div>
-      </div>
+      <button id="btn-apc" onclick="toggleApc()" title="As Per Capital — பேலன்ஸ்க்கு ஏற்ப லாட்">💰 APC: OFF</button>
 
       <div class="ctrl-block">
         <span class="ctrl-lbl">Strike:</span>
@@ -280,46 +291,79 @@
         </div>
       </div>
 
-      <div class="ctrl-block">
-        <span class="ctrl-lbl">Auto Index:</span>
+      <div class="ctrl-block" style="margin-left: auto;">
+        <span class="ctrl-lbl">Index:</span>
         <div class="btn-group" id="auto-sym-btns">
-          <button data-asym="SENSEX" onclick="setCfg({auto_symbol_mode:'SENSEX'})">SENSEX Only</button>
-          <button data-asym="NIFTY" onclick="setCfg({auto_symbol_mode:'NIFTY'})">NIFTY Only</button>
-          <button data-asym="BOTH" onclick="setCfg({auto_symbol_mode:'BOTH'})">Both</button>
+          <button data-asym="NIFTY" onclick="setCfg({auto_symbol_mode:'NIFTY'})">NIFTY</button>
+          <button data-asym="SENSEX" onclick="setCfg({auto_symbol_mode:'SENSEX'})">SENSEX</button>
+          <button data-asym="BOTH" onclick="setCfg({auto_symbol_mode:'BOTH'})">BOTH</button>
         </div>
       </div>
-
-      <button id="btn-shield" onclick="toggleCfg('vix_shield')">🛡️ VIX&gt;14 Shield: OFF</button>
     </div>
 
-    <div class="shield-grid" id="shield-pills">
-      <button class="shield-pill" data-sf="climax_overextended" onclick="toggleShieldFilter('climax_overextended')">🔥 Climax |Z|&ge;2.2</button>
-      <button class="shield-pill" data-sf="chop_zone" onclick="toggleShieldFilter('chop_zone')">〰️ Chop Zone</button>
-      <button class="shield-pill" data-sf="traffic_wall" onclick="toggleShieldFilter('traffic_wall')">🧱 Traffic Wall</button>
-      <button class="shield-pill" data-sf="cvd_zone_warn" onclick="toggleShieldFilter('cvd_zone_warn')">📊 CVD Zone</button>
-      <button class="shield-pill" data-sf="q3_iv_crush" onclick="toggleShieldFilter('q3_iv_crush')">💧 IV Crush</button>
-      <button class="shield-pill" data-sf="q3_skew_filter" onclick="toggleShieldFilter('q3_skew_filter')">⚖️ Skew Filter</button>
-      <button class="shield-pill" data-sf="anti_chase" onclick="toggleShieldFilter('anti_chase')">🛑 Anti-Chase |Z|&gt;1.40</button>
-      <button class="shield-pill" data-sf="midday_strict" onclick="toggleShieldFilter('midday_strict')">🕛 Midday Strict</button>
-      <button class="shield-pill" data-sf="open_noise" onclick="toggleShieldFilter('open_noise')">🔔 Open Noise</button>
-      <button class="shield-pill" data-sf="gap_open_shield" onclick="toggleShieldFilter('gap_open_shield')">⚡ Gap-Open</button>
-    </div>
-
-    <div class="exec-grid" id="exec-pills">
-      <span class="ctrl-lbl">Smart Execution:</span>
-      <button class="exec-pill" id="btn-chaser" onclick="toggleCfg('order_chaser')">⚡ Speed Order Chaser (800ms): OFF</button>
-      <button class="exec-pill" id="btn-pullback" onclick="toggleCfg('pullback_entry')">📉 Pullback Entry (-3%): OFF</button>
-      <button class="exec-pill" id="btn-breakeven" onclick="toggleCfg('breakeven_lock')">🔒 Breakeven Lock (+15% &rarr; Cost): OFF</button>
-    </div>
-
+    <!-- 4.2 Alpha Row -->
     <div class="alpha-box" id="alpha-box">
       <button class="exec-pill" id="btn-alpha" onclick="toggleCfg('alpha_enabled')">🧠 Alpha: OFF</button>
       <span class="ctrl-lbl">&rarr;</span>
-      <button class="exec-pill" id="btn-synth" onclick="toggleCfg('synthetic_lead')">🧬 Synthetic Lead: OFF</button>
+      <button class="exec-pill" id="btn-synth" onclick="toggleCfg('synthetic_lead')">🧬 Synth Lead: OFF</button>
       <button class="exec-pill" id="btn-oivel" onclick="toggleCfg('oi_velocity')">🔥 OI Velocity: OFF</button>
-      <button class="exec-pill" id="btn-greeks" onclick="toggleCfg('greeks_picker')">🎯 Greeks Strike Picker: OFF</button>
+      <button class="exec-pill" id="btn-greeks" onclick="toggleCfg('greeks_picker')">🎯 Greeks Strike: OFF</button>
     </div>
 
+    <!-- 4.3 Execution & Capital Guard Row -->
+    <div class="exec-grid" id="exec-pills">
+      <span class="ctrl-lbl">⚙️ Execution &amp; Capital Guard:</span>
+      <button class="exec-pill" id="btn-breakeven" onclick="toggleCfg('breakeven_lock')">🔒 BE Lock (+15%): OFF</button>
+      <span class="exec-pill be-on" title="T1 Profit Lock built-in">🎯 P&amp;L Lock (T1): ON</span>
+      <button class="exec-pill" id="btn-pullback" onclick="toggleCfg('pullback_entry')">📉 Pullback (-3%): OFF</button>
+      <button class="exec-pill" id="btn-chaser" onclick="toggleCfg('order_chaser')">⚡ Speed Chaser: OFF</button>
+    </div>
+
+    <div id="conflict-banner" class="conflict-banner">
+      ⚠️ <b>Conflict:</b> <i>Pullback (-3%)</i> + <i>Speed Chaser</i> ரெண்டும் ON-ல் இருக்கு — 0.8s-ல் ஃபில் ஆகலன்னா Chaser Live LTP-லேயே வாங்கிடும்.
+    </div>
+
+    <!-- 4.4 VIX Shield (Tamil Category Titles + Golden Outer-Border English Pills) -->
+    <div class="shield-section" id="shield-pills">
+      <div class="shield-hdr">
+        <span style="font-weight: 700; color: #fcd34d;" id="shield-hdr-lbl">🛡️ VIX பாதுகாப்பு (0/10 ON)</span>
+        <div class="btn-group">
+          <button class="shield-on" onclick="setLowVixSafe()">Low-VIX Safe</button>
+          <button onclick="setCfg({vix_shield:true})">All ON</button>
+          <button onclick="setCfg({vix_shield:false})">All OFF</button>
+        </div>
+      </div>
+
+      <div class="shield-group-row">
+        <span class="shield-group-lbl">⏰ நேரப் பாதுகாப்பு:</span>
+        <div class="shield-pills-wrap">
+          <button class="shield-pill" data-sf="open_noise" onclick="toggleShieldFilter('open_noise')">🔔 Open Noise</button>
+          <button class="shield-pill" data-sf="gap_open_shield" onclick="toggleShieldFilter('gap_open_shield')">⚡ Gap-Open</button>
+          <button class="shield-pill" data-sf="midday_strict" onclick="toggleShieldFilter('midday_strict')">🕛 Midday Strict</button>
+        </div>
+      </div>
+
+      <div class="shield-group-row">
+        <span class="shield-group-lbl">🧱 ரேஞ்ச் &amp; வால்:</span>
+        <div class="shield-pills-wrap">
+          <button class="shield-pill" data-sf="chop_zone" onclick="toggleShieldFilter('chop_zone')">〰️ Chop Zone</button>
+          <button class="shield-pill" data-sf="traffic_wall" onclick="toggleShieldFilter('traffic_wall')">🧱 Traffic Wall</button>
+          <button class="shield-pill" data-sf="cvd_zone_warn" onclick="toggleShieldFilter('cvd_zone_warn')">📊 CVD Zone</button>
+        </div>
+      </div>
+
+      <div class="shield-group-row" style="margin-bottom: 0;">
+        <span class="shield-group-lbl">🌊 வேகம் &amp; IV பாதுகாப்பு:</span>
+        <div class="shield-pills-wrap">
+          <button class="shield-pill" data-sf="q3_iv_crush" onclick="toggleShieldFilter('q3_iv_crush')">💧 IV Crush</button>
+          <button class="shield-pill" data-sf="q3_skew_filter" onclick="toggleShieldFilter('q3_skew_filter')">⚖️ Skew Filter</button>
+          <button class="shield-pill" data-sf="anti_chase" onclick="toggleShieldFilter('anti_chase')">🛑 Anti-Chase |Z|&gt;1.4</button>
+          <button class="shield-pill" data-sf="climax_overextended" onclick="toggleShieldFilter('climax_overextended')">🔥 Climax |Z|&ge;2.2</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4.5 Quantum Engine & Gamma Blast Cards -->
     <div class="grid-2">
       <div class="sub-card">
         <div>
@@ -424,6 +468,29 @@
 
     function toggleShieldFilter(key) {
       setCfg({ shield_filter_toggle: { key } });
+    }
+
+    function toggleApc() {
+      if (!latestSnap) return;
+      const isAuto = String((latestSnap.config || {}).lot_mode || "1").toUpperCase() === "AUTO";
+      setCfg({ lot_mode: isAuto ? "1" : "AUTO" });
+    }
+
+    function setLowVixSafe() {
+      setCfg({
+        shield_filters: {
+          open_noise: true,
+          gap_open_shield: true,
+          midday_strict: true,
+          chop_zone: true,
+          traffic_wall: true,
+          cvd_zone_warn: false,
+          q3_iv_crush: true,
+          q3_skew_filter: false,
+          anti_chase: true,
+          climax_overextended: true
+        }
+      });
     }
 
     async function manualBuy(symbol, strike, optType, instrumentId, ltp) {
@@ -539,38 +606,36 @@
       renderIndexCard("sensex", snap.index_cards.SENSEX);
 
       const cfg = snap.config || {};
-      document.getElementById("btn-sym-nifty").classList.toggle("active", cfg.active_symbol === "NIFTY");
-      document.getElementById("btn-sym-sensex").classList.toggle("active", cfg.active_symbol === "SENSEX");
+      const symNiftyBtn = document.getElementById("btn-sym-nifty");
+      const symSensexBtn = document.getElementById("btn-sym-sensex");
+      symNiftyBtn.className = cfg.active_symbol === "NIFTY" ? "nifty-on" : "";
+      symSensexBtn.className = cfg.active_symbol === "SENSEX" ? "sensex-on" : "";
       renderChain(snap.active_chain, cfg.active_symbol);
 
       const agBtn = document.getElementById("btn-agent");
       agBtn.textContent = cfg.agent_enabled ? "🤖 AGENT: ON" : "🤖 AGENT: OFF";
       agBtn.className = cfg.agent_enabled ? "on" : "off";
 
-      document.querySelectorAll("#lot-btns button").forEach(b => {
-        b.classList.toggle("active", b.getAttribute("data-lot") === String(cfg.lot_mode));
-      });
+      const apcOn = String(cfg.lot_mode || "1").toUpperCase() === "AUTO";
+      const apcBtn = document.getElementById("btn-apc");
+      apcBtn.textContent = apcOn ? "💰 APC: ON" : ("💰 APC: OFF (" + (cfg.lot_mode || "1") + "L)");
+      apcBtn.className = apcOn ? "apc-on" : "";
+
       document.querySelectorAll("#strike-btns button").forEach(b => {
         b.classList.toggle("active", b.getAttribute("data-strike") === String(cfg.strike_mode));
       });
+      const asymMode = String(cfg.auto_symbol_mode || "SENSEX");
       document.querySelectorAll("#auto-sym-btns button").forEach(b => {
-        b.classList.toggle("active", b.getAttribute("data-asym") === String(cfg.auto_symbol_mode || "SENSEX"));
+        const val = b.getAttribute("data-asym");
+        const isSel = val === asymMode;
+        b.className = isSel ? (val === "NIFTY" ? "nifty-on" : (val === "SENSEX" ? "sensex-on" : "both-on")) : "";
       });
 
       const sf = cfg.shield_filters || {};
       const sfValues = Object.values(sf);
       const onCount = sfValues.filter(Boolean).length;
-      const shBtn = document.getElementById("btn-shield");
-      if (onCount === 10 || cfg.vix_shield) {
-        shBtn.textContent = "🛡️ VIX>14 Shield: ON (10/10)";
-        shBtn.className = "shield-on";
-      } else if (onCount > 0) {
-        shBtn.textContent = `🛡️ VIX>14 Shield: CUSTOM (${onCount}/10)`;
-        shBtn.className = "shield-on";
-      } else {
-        shBtn.textContent = "🛡️ VIX>14 Shield: OFF";
-        shBtn.className = "";
-      }
+      const shHdr = document.getElementById("shield-hdr-lbl");
+      if (shHdr) shHdr.textContent = `🛡️ VIX பாதுகாப்பு (${onCount}/10 ON)`;
 
       const qCard = snap.index_cards[cfg.active_symbol] || {};
       const triggered = new Set(qCard.triggered_filters || []);
@@ -583,29 +648,32 @@
 
       const chBtn = document.getElementById("btn-chaser");
       const chOn = Boolean(cfg.order_chaser);
-      chBtn.textContent = chOn ? "⚡ Speed Order Chaser (800ms): ON" : "⚡ Speed Order Chaser (800ms): OFF";
+      chBtn.textContent = chOn ? "⚡ Speed Chaser: ON" : "⚡ Speed Chaser: OFF";
       chBtn.className = "exec-pill" + (chOn ? " chaser-on" : "");
 
       const pbBtn = document.getElementById("btn-pullback");
       const pbOn = Boolean(cfg.pullback_entry);
-      pbBtn.textContent = pbOn ? "📉 Pullback Entry (-3%): ON" : "📉 Pullback Entry (-3%): OFF";
+      pbBtn.textContent = pbOn ? "📉 Pullback (-3%): ON" : "📉 Pullback (-3%): OFF";
       pbBtn.className = "exec-pill" + (pbOn ? " pb-on" : "");
 
       const beBtn = document.getElementById("btn-breakeven");
       const beOn = Boolean(cfg.breakeven_lock);
-      beBtn.textContent = beOn ? "🔒 Breakeven Lock (+15% → Cost): ON" : "🔒 Breakeven Lock (+15% → Cost): OFF";
+      beBtn.textContent = beOn ? "🔒 BE Lock (+15%): ON" : "🔒 BE Lock (+15%): OFF";
       beBtn.className = "exec-pill" + (beOn ? " be-on" : "");
+
+      const conflictEl = document.getElementById("conflict-banner");
+      if (conflictEl) conflictEl.style.display = (pbOn && chOn) ? "block" : "none";
 
       const syOn = Boolean(cfg.synthetic_lead);
       const oiOn = Boolean(cfg.oi_velocity);
       const grOn = Boolean(cfg.greeks_picker);
       const aCnt = [syOn, oiOn, grOn].filter(Boolean).length;
       const aBtn = document.getElementById("btn-alpha");
-      aBtn.textContent = aCnt === 3 ? "🧠 Alpha: ON (3/3)" : (aCnt > 0 ? `🧠 Alpha: CUSTOM (${aCnt}/3)` : "🧠 Alpha: OFF");
+      aBtn.textContent = aCnt === 3 ? "🧠 Alpha: ON (3/3)" : (aCnt > 0 ? `🧠 Alpha: ON (${aCnt}/3)` : "🧠 Alpha: OFF");
       aBtn.className = "exec-pill" + (aCnt > 0 ? " alpha-on" : "");
 
       const syBtn = document.getElementById("btn-synth");
-      syBtn.textContent = syOn ? "🧬 Synthetic Lead: ON" : "🧬 Synthetic Lead: OFF";
+      syBtn.textContent = syOn ? "🧬 Synth Lead: ON" : "🧬 Synth Lead: OFF";
       syBtn.className = "exec-pill" + (syOn ? " alpha-on" : "");
 
       const oiBtn = document.getElementById("btn-oivel");
@@ -613,7 +681,7 @@
       oiBtn.className = "exec-pill" + (oiOn ? " alpha-on" : "");
 
       const grBtn = document.getElementById("btn-greeks");
-      grBtn.textContent = grOn ? "🎯 Greeks Strike Picker: ON" : "🎯 Greeks Strike Picker: OFF";
+      grBtn.textContent = grOn ? "🎯 Greeks Strike: ON" : "🎯 Greeks Strike: OFF";
       grBtn.className = "exec-pill" + (grOn ? " alpha-on" : "");
 
       const qBtn = document.getElementById("btn-quantum");
