@@ -264,20 +264,39 @@ class LiveAgent:
                 ch = self.chains.get(sym)
                 if not ch:
                     continue
+
+                # Step 1: Quantum Engine (Market Category, Regime & Conviction)
                 sig_dir = None
                 sig_src = None
-                if self.config["gamma_enabled"] and g.get("ready") and g.get("signal") in ("CE", "PE"):
-                    sig_dir = g["signal"]
-                    sig_src = "GAMMA_BLAST"
-                elif self.config["quantum_enabled"] and q.get("verdict", "").startswith("QUANTUM_BUY_"):
-                    sig_dir = q["direction"]
+                if self.config["quantum_enabled"] and str(q.get("verdict", "")).startswith("QUANTUM_BUY_"):
+                    sig_dir = q.get("direction")
                     sig_src = "QUANTUM"
-                if sig_dir:
-                    chosen = (sym, ch, sig_dir, sig_src)
-                    break
+
+                # Step 2: Gamma Blast (Coiled-Spring Breakout confirmation / trigger)
+                if self.config["gamma_enabled"] and g.get("ready") and g.get("signal") in ("CE", "PE"):
+                    if sig_dir is None or sig_dir == g.get("signal"):
+                        sig_dir = g["signal"]
+                        sig_src = "GAMMA_BLAST"
+
+                if not sig_dir:
+                    continue
+
+                # Step 3a: Alpha Alignment Check (if both Synth Lead & OI Velocity are ON and both oppose, skip)
+                if self.config.get("synthetic_lead") and self.config.get("oi_velocity"):
+                    opp = "PE" if sig_dir == "CE" else "CE"
+                    if q.get("synth_dir") == opp and q.get("oi_vel_dir") == opp:
+                        continue
+
+                # Step 5: Final VIX Shield Gate (must have zero active shield blocks before passing entry)
+                if q.get("active_blocks"):
+                    continue
+
+                chosen = (sym, ch, sig_dir, sig_src)
+                break
 
         if chosen:
             sym, ch, sig_dir, sig_src = chosen
+            # Step 3b: Strike Selection (APC / Strike Mode / Greeks Strike Picker)
             inst_sample = next((r for r in (ch.get("strikes") or []) if r.get("callInstrumentId")), None)
             sample_iid = int(inst_sample["callInstrumentId"]) if inst_sample else 0
             lsize = sahi_core.get_instrument_info(sym, sample_iid)["lot_size"] if sample_iid else None
@@ -291,6 +310,7 @@ class LiveAgent:
                 lot_size=lsize,
                 greeks_picker=bool(self.config.get("greeks_picker", False)),
             )
+            # Step 4: Execution (Pullback / Speed Chaser + BE Lock / T1 P&L Lock)
             if pick:
                 self._execute_live_buy(
                     symbol=sym,
