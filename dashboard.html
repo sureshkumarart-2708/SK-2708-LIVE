@@ -109,6 +109,9 @@
     }
     .exec-pill.pb-on { background: rgba(59, 130, 246, 0.18); border-color: #60a5fa; color: #93c5fd; }
     .exec-pill.be-on { background: var(--green-bg); border-color: var(--green); color: #6ee7b7; }
+    .exec-pill.chaser-on { background: rgba(245, 158, 11, 0.18); border-color: #fbbf24; color: #fde68a; }
+    .exec-pill.alpha-on { background: rgba(168, 85, 247, 0.20); border-color: #c084fc; color: #e9d5ff; }
+    .alpha-box { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; padding: 8px 10px; background: #101726; border: 1px solid var(--border); border-radius: 8px; }
 
     .toast {
       display: none;
@@ -304,8 +307,17 @@
 
     <div class="exec-grid" id="exec-pills">
       <span class="ctrl-lbl">Smart Execution:</span>
+      <button class="exec-pill" id="btn-chaser" onclick="toggleCfg('order_chaser')">⚡ Speed Order Chaser (800ms): OFF</button>
       <button class="exec-pill" id="btn-pullback" onclick="toggleCfg('pullback_entry')">📉 Pullback Entry (-3%): OFF</button>
       <button class="exec-pill" id="btn-breakeven" onclick="toggleCfg('breakeven_lock')">🔒 Breakeven Lock (+15% &rarr; Cost): OFF</button>
+    </div>
+
+    <div class="alpha-box" id="alpha-box">
+      <button class="exec-pill" id="btn-alpha" onclick="toggleCfg('alpha_enabled')">🧠 Alpha: OFF</button>
+      <span class="ctrl-lbl">&rarr;</span>
+      <button class="exec-pill" id="btn-synth" onclick="toggleCfg('synthetic_lead')">🧬 Synthetic Lead: OFF</button>
+      <button class="exec-pill" id="btn-oivel" onclick="toggleCfg('oi_velocity')">🔥 OI Velocity: OFF</button>
+      <button class="exec-pill" id="btn-greeks" onclick="toggleCfg('greeks_picker')">🎯 Greeks Strike Picker: OFF</button>
     </div>
 
     <div class="grid-2">
@@ -569,6 +581,11 @@
         b.classList.toggle("firing", isOn && triggered.has(k));
       });
 
+      const chBtn = document.getElementById("btn-chaser");
+      const chOn = Boolean(cfg.order_chaser);
+      chBtn.textContent = chOn ? "⚡ Speed Order Chaser (800ms): ON" : "⚡ Speed Order Chaser (800ms): OFF";
+      chBtn.className = "exec-pill" + (chOn ? " chaser-on" : "");
+
       const pbBtn = document.getElementById("btn-pullback");
       const pbOn = Boolean(cfg.pullback_entry);
       pbBtn.textContent = pbOn ? "📉 Pullback Entry (-3%): ON" : "📉 Pullback Entry (-3%): OFF";
@@ -578,6 +595,26 @@
       const beOn = Boolean(cfg.breakeven_lock);
       beBtn.textContent = beOn ? "🔒 Breakeven Lock (+15% → Cost): ON" : "🔒 Breakeven Lock (+15% → Cost): OFF";
       beBtn.className = "exec-pill" + (beOn ? " be-on" : "");
+
+      const syOn = Boolean(cfg.synthetic_lead);
+      const oiOn = Boolean(cfg.oi_velocity);
+      const grOn = Boolean(cfg.greeks_picker);
+      const aCnt = [syOn, oiOn, grOn].filter(Boolean).length;
+      const aBtn = document.getElementById("btn-alpha");
+      aBtn.textContent = aCnt === 3 ? "🧠 Alpha: ON (3/3)" : (aCnt > 0 ? `🧠 Alpha: CUSTOM (${aCnt}/3)` : "🧠 Alpha: OFF");
+      aBtn.className = "exec-pill" + (aCnt > 0 ? " alpha-on" : "");
+
+      const syBtn = document.getElementById("btn-synth");
+      syBtn.textContent = syOn ? "🧬 Synthetic Lead: ON" : "🧬 Synthetic Lead: OFF";
+      syBtn.className = "exec-pill" + (syOn ? " alpha-on" : "");
+
+      const oiBtn = document.getElementById("btn-oivel");
+      oiBtn.textContent = oiOn ? "🔥 OI Velocity: ON" : "🔥 OI Velocity: OFF";
+      oiBtn.className = "exec-pill" + (oiOn ? " alpha-on" : "");
+
+      const grBtn = document.getElementById("btn-greeks");
+      grBtn.textContent = grOn ? "🎯 Greeks Strike Picker: ON" : "🎯 Greeks Strike Picker: OFF";
+      grBtn.className = "exec-pill" + (grOn ? " alpha-on" : "");
 
       const qBtn = document.getElementById("btn-quantum");
       qBtn.textContent = cfg.quantum_enabled ? "ON" : "OFF";

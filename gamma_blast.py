@@ -20,6 +20,7 @@ def select_strike(
     lot_mode: str = "1",
     strike_mode: str = "OTM",
     lot_size: Optional[int] = None,
+    greeks_picker: bool = False,
 ) -> Optional[Dict[str, Any]]:
     """Select an option strike across ±12 steps (min LTP ₹2.00) matching ITM/ATM/OTM & Sahi Real Balance."""
     sym = "SENSEX" if "SENSEX" in str(symbol).upper() else "NIFTY"
@@ -41,6 +42,11 @@ def select_strike(
 
     lmode = str(lot_mode or "1").upper()
     avail = max(0.0, float(available_equity_fno or 0.0))
+
+    t_years = 0.006
+    if greeks_picker:
+        import quantum_v3
+        t_years = quantum_v3.estimate_time_to_expiry_years(str((chain or {}).get("expiry") or ""))
 
     candidates: List[Tuple[float, Dict[str, Any]]] = []
     for row in strikes:
@@ -77,17 +83,22 @@ def select_strike(
         if avail > 0 and cost > avail * 0.99:
             continue
 
-        # Score candidate: closer to ideal moneyness + OI short-covering bonus
-        if smode == "ATM":
-            ideal_dist = 0.0
-        elif smode == "ITM":
-            ideal_dist = -1.5
-        else:
-            ideal_dist = 2.0
-
-        dist_pen = abs(signed_steps - ideal_dist) * 10.0
+        # Score candidate: Greeks efficiency when greeks_picker=True, else ideal moneyness
         oi_bonus = 12.0 if int(row.get(oi_chg_key) or 0) < 0 else 0.0
-        score = oi_bonus - dist_pen
+        if greeks_picker:
+            import quantum_v3
+            g = quantum_v3.option_greeks(spot, st, t_years, ltp, ot)
+            eff = abs(float(g.get("delta") or 0.0)) * float(g.get("gt_ratio") or 0.0) * 25.0
+            score = eff + oi_bonus - abs(signed_steps) * 2.0
+        else:
+            if smode == "ATM":
+                ideal_dist = 0.0
+            elif smode == "ITM":
+                ideal_dist = -1.5
+            else:
+                ideal_dist = 2.0
+            dist_pen = abs(signed_steps - ideal_dist) * 10.0
+            score = oi_bonus - dist_pen
         candidates.append(
             (
                 score,

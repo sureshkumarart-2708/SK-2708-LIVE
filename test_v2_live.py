@@ -235,6 +235,32 @@ class TestV2SahiLive(unittest.TestCase):
         self.assertTrue(pos.get("be_locked"))
         self.assertEqual(pos["sl"], 20.5)
 
+    def test_alpha_master_and_sub_toggles(self) -> None:
+        ag = agent_mod.LiveAgent()
+        cfg = ag.update_config({"alpha_enabled": True, "order_chaser": True})
+        self.assertTrue(cfg["order_chaser"])
+        self.assertTrue(cfg["synthetic_lead"])
+        self.assertTrue(cfg["oi_velocity"])
+        self.assertTrue(cfg["greeks_picker"])
+        cfg2 = ag.update_config({"oi_velocity": False})
+        self.assertFalse(cfg2["alpha_enabled"])
+        self.assertTrue(cfg2["synthetic_lead"])
+
+    def test_greeks_strike_picker(self) -> None:
+        ch = _mock_chain("NIFTY", 24000.0)
+        pick = gamma_blast.select_strike(
+            symbol="NIFTY",
+            chain=ch,
+            opt_type="CE",
+            available_equity_fno=5000.0,
+            lot_mode="1",
+            strike_mode="OTM",
+            lot_size=65,
+            greeks_picker=True,
+        )
+        self.assertIsNotNone(pick)
+        self.assertGreaterEqual(pick["ltp"], 2.0)
+
 
 if __name__ == "__main__":
     unittest.main()

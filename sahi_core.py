@@ -613,9 +613,11 @@ def place_live_order(
     txn_type: str,
     qty: int,
     limit_price: float = 0.0,
+    order_chaser: bool = False,
 ) -> Dict[str, Any]:
     """Place a direct Sahi LIVE Limit order (`LMT` at LTP) for BUY='B' or SELL='S'.
 
+    When `order_chaser=True`, checks fill status up to ~800ms and attempts tick reprice if still OPEN.
     If Sahi rejects the order, returns `ok: False` with the EXACT Sahi rejection reason.
     NEVER opens a fake or virtual position.
     """
@@ -683,12 +685,13 @@ def place_live_order(
                 "status": "REJECTED",
             }
 
-        # Verify order status on Sahi order book to catch immediate RMS/margin rejections
+        # Verify order status on Sahi order book (and chase at ~800ms if order_chaser=True)
         order_status = "PLACED"
         avg_price = 0.0
         rejection_reason = ""
-        try:
-            time.sleep(0.35)
+
+        def _poll_order_book() -> None:
+            nonlocal order_status, avg_price, rejection_reason
             olist_raw = client.get_order_list() or {}
             for o in (olist_raw.get("orders") or [])[:15]:
                 oid_match = str(o.get("order_id") or o.get("id") or "")
@@ -707,6 +710,25 @@ def place_live_order(
                             or f"Sahi {st}"
                         )
                     break
+
+        try:
+            time.sleep(0.35)
+            _poll_order_book()
+            if order_chaser and order_status in ("OPEN", "PENDING", "TRIGGER_PENDING", "PLACED") and not rejection_reason:
+                time.sleep(0.45)  # ~800ms total wait
+                _poll_order_book()
+                if order_status in ("OPEN", "PENDING", "PLACED") and "variant" not in order_kwargs:
+                    mod_fn = getattr(client, "modify_order", None)
+                    fresh_px = get_live_ltp([iid]).get(iid, 0.0)
+                    if callable(mod_fn) and fresh_px > 0:
+                        chase_tick = max(0.05, round(round(fresh_px / 0.05) * 0.05, 2))
+                        chase_paise = max(5, int(round(chase_tick * 100)))
+                        if chase_paise != price_paise:
+                            try:
+                                mod_fn(order_id=primary_oid, price=chase_paise, qty=int(qty), order_type="LMT")
+                                order_status = "CHASED_LMT"
+                            except Exception:
+                                pass
         except Exception:
             pass
 

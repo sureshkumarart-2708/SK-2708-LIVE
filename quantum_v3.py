@@ -410,6 +410,8 @@ def evaluate_index_quantum(
     iv_tracker: Optional[IvRegimeTracker] = None,
     now_dt: Optional[datetime] = None,
     shield_filters: Optional[Dict[str, bool]] = None,
+    synthetic_lead: bool = False,
+    oi_velocity: bool = False,
 ) -> Dict[str, Any]:
     """Evaluate Quantum v3 card metrics, triggers, zones, conviction, and VIX>14 Shield flags."""
     sym = "SENSEX" if "SENSEX" in str(symbol).upper() else "NIFTY"
@@ -472,6 +474,23 @@ def evaluate_index_quantum(
     reg = detect_market_regime(sym, spot_history, implied_iv_pct=atm_iv_pct, vwap_now=vwap_now)
     oi = analyze_oi_structure(sym, ch, spot, vix_pct=atm_iv_pct)
 
+    # Pro Alpha 1: Synthetic Futures Lead (Strike + CE - PE vs Spot)
+    synth_spot = round(atm_strike + ce_ltp - pe_ltp, 2) if (atm_strike > 0 and ce_ltp > 0 and pe_ltp > 0) else spot
+    synth_basis = round(synth_spot - spot, 2) if spot > 0 else 0.0
+    synth_thresh = 10.0 if is_sx else 4.0
+    synth_dir = "CE" if synth_basis >= synth_thresh else ("PE" if synth_basis <= -synth_thresh else "FLAT")
+
+    # Pro Alpha 2: OI Short-Covering Velocity at ATM +- 1 strikes
+    near_rows = [r for r in strikes if abs(int(r.get("strike") or 0) - atm_strike) <= step] if atm_strike else []
+    ce_oi_vel = sum(int(r.get("callOiChg") or 0) for r in near_rows)
+    pe_oi_vel = sum(int(r.get("putOiChg") or 0) for r in near_rows)
+    if ce_oi_vel < -2000 and pe_oi_vel >= 0:
+        oi_vel_dir = "CE"
+    elif pe_oi_vel < -2000 and ce_oi_vel >= 0:
+        oi_vel_dir = "PE"
+    else:
+        oi_vel_dir = "FLAT"
+
     # Direction & Base Momentum Score
     if spot > vwap_now + (15.0 if is_sx else 5.0) or reg["trend_dir"] == "BULL":
         direction = "CE"
@@ -482,6 +501,13 @@ def evaluate_index_quantum(
     else:
         direction = "WAIT"
         v2_dir = "BULL" if oi["oi_bias"] == "BULL" else ("BEAR" if oi["oi_bias"] == "BEAR" else "BULL")
+
+    if synthetic_lead and direction == "WAIT" and synth_dir in ("CE", "PE"):
+        direction = synth_dir
+        v2_dir = "BULL" if synth_dir == "CE" else "BEAR"
+    if oi_velocity and direction == "WAIT" and oi_vel_dir in ("CE", "PE"):
+        direction = oi_vel_dir
+        v2_dir = "BULL" if oi_vel_dir == "CE" else "BEAR"
 
     # Compute Conviction (0-100)
     mom_pts = 48 if direction != "WAIT" else 28
@@ -497,7 +523,12 @@ def evaluate_index_quantum(
     }.get(reg["regime"], 0)
     oi_pts = 10 if oi["oi_bias"] == v2_dir else 0
     iv_pts = 8 if iv_info["iv_state"] == "IV_EXPANDING" else ((-16 if vix_shield else -4) if iv_info["iv_state"] == "IV_CRUSH" else 0)
-    conviction = int(max(0, min(100, mom_pts + regime_pts + oi_pts + iv_pts)))
+    alpha_pts = 0
+    if synthetic_lead and synth_dir == direction:
+        alpha_pts += 8
+    if oi_velocity and oi_vel_dir == direction:
+        alpha_pts += 10
+    conviction = int(max(0, min(100, mom_pts + regime_pts + oi_pts + iv_pts + alpha_pts)))
 
     # 10 VIX>14 Shield Safeguards
     hhmm = cur_dt.strftime("%H:%M")
@@ -563,5 +594,8 @@ def evaluate_index_quantum(
         "active_blocks": active_blocks,
         "bypassed_blocks": bypassed_blocks,
         "triggered_filters": triggered_filters,
+        "synth_basis": synth_basis,
+        "synth_dir": synth_dir,
+        "oi_vel_dir": oi_vel_dir,
         "vix_shield": bool(vix_shield),
     }

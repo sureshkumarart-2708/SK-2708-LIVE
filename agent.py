@@ -49,6 +49,11 @@ class LiveAgent:
             "auto_symbol_mode": "SENSEX",  # "SENSEX", "NIFTY", "BOTH"
             "pullback_entry": False,       # Default OFF: -3% LMT pullback entry
             "breakeven_lock": False,       # Default OFF: +15% -> Cost SL lock
+            "order_chaser": False,         # Default OFF: 800ms Speed Order Chaser
+            "alpha_enabled": False,        # Default OFF: Master toggle for Pro Alpha
+            "synthetic_lead": False,       # Default OFF: Synthetic Futures Lead
+            "oi_velocity": False,          # Default OFF: OI Short-Covering Velocity
+            "greeks_picker": False,        # Default OFF: Greeks Efficiency Strike Picker
             "daily_profit_goal": 0,
             "max_daily_loss": 0,
         }
@@ -134,6 +139,20 @@ class LiveAgent:
                 self.config["pullback_entry"] = bool(updates["pullback_entry"])
             if "breakeven_lock" in updates:
                 self.config["breakeven_lock"] = bool(updates["breakeven_lock"])
+            if "order_chaser" in updates:
+                self.config["order_chaser"] = bool(updates["order_chaser"])
+            if "alpha_enabled" in updates:
+                av = bool(updates["alpha_enabled"])
+                self.config["alpha_enabled"] = av
+                self.config["synthetic_lead"] = av
+                self.config["oi_velocity"] = av
+                self.config["greeks_picker"] = av
+            for ak in ("synthetic_lead", "oi_velocity", "greeks_picker"):
+                if ak in updates:
+                    self.config[ak] = bool(updates[ak])
+                    self.config["alpha_enabled"] = all(
+                        self.config[x] for x in ("synthetic_lead", "oi_velocity", "greeks_picker")
+                    )
             out = dict(self.config)
             out["shield_filters"] = dict(self.config["shield_filters"])
             return out
@@ -170,6 +189,8 @@ class LiveAgent:
                         vix_shield=vix_sh,
                         iv_tracker=self.iv_tracker,
                         shield_filters=sh_filters,
+                        synthetic_lead=bool(self.config.get("synthetic_lead", False)),
+                        oi_velocity=bool(self.config.get("oi_velocity", False)),
                     )
                     self.quantum_cards[sym] = q_card
                     self.gamma_status[sym] = gamma_blast.evaluate_gamma_blast(
@@ -268,6 +289,7 @@ class LiveAgent:
                 lot_mode=self.config["lot_mode"],
                 strike_mode=self.config["strike_mode"],
                 lot_size=lsize,
+                greeks_picker=bool(self.config.get("greeks_picker", False)),
             )
             if pick:
                 self._execute_live_buy(
@@ -342,6 +364,7 @@ class LiveAgent:
             txn_type="B",
             qty=qty,
             limit_price=order_limit_px,
+            order_chaser=bool(self.config.get("order_chaser", False)),
         )
         now_str = sahi_core.ist_now().strftime("%H:%M:%S")
         with self._lock:
@@ -423,6 +446,7 @@ class LiveAgent:
             txn_type="S",
             qty=int(pos["qty"]),
             limit_price=float(pos.get("live_ltp") or pos.get("entry_ltp") or 0.0),
+            order_chaser=bool(self.config.get("order_chaser", False)),
         )
         now_str = sahi_core.ist_now().strftime("%H:%M:%S")
         if not res.get("ok"):
