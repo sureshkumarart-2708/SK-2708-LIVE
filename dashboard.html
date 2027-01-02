@@ -325,6 +325,7 @@
     <div class="exec-grid" id="exec-pills">
       <span class="ctrl-lbl">⚙️ Execution &amp; Capital Guard:</span>
       <button class="exec-pill" id="btn-breakeven" onclick="toggleCfg('breakeven_lock')">🔒 BE Lock (+15%): OFF</button>
+      <button class="exec-pill" id="btn-timestop" onclick="toggleCfg('time_stop_exit')" title="கீழே போய் திரும்ப Cost/+₹1 வந்ததும் Auto Exit">⏱️ Time-Stop (Cost/+1): OFF</button>
       <span class="exec-pill be-on" title="T1 Profit Lock built-in">🎯 P&amp;L Lock (T1): ON</span>
       <button class="exec-pill" id="btn-pullback" onclick="toggleCfg('pullback_entry')">📉 Pullback (-3%): OFF</button>
       <button class="exec-pill" id="btn-chaser" onclick="toggleCfg('order_chaser')">⚡ Speed Chaser: OFF</button>
@@ -676,6 +677,13 @@
       beBtn.textContent = beOn ? "🔒 BE Lock (+15%): ON" : "🔒 BE Lock (+15%): OFF";
       beBtn.className = "exec-pill" + (beOn ? " be-on" : "");
 
+      const tsBtn = document.getElementById("btn-timestop");
+      if (tsBtn) {
+        const tsOn = Boolean(cfg.time_stop_exit);
+        tsBtn.textContent = tsOn ? "⏱️ Time-Stop (Cost/+1): ON" : "⏱️ Time-Stop (Cost/+1): OFF";
+        tsBtn.className = "exec-pill" + (tsOn ? " be-on" : "");
+      }
+
       const conflictEl = document.getElementById("conflict-banner");
       if (conflictEl) conflictEl.style.display = (pbOn && chOn) ? "block" : "none";
 
@@ -726,7 +734,9 @@
         const ppEl = document.getElementById("pos-pnl");
         ppEl.textContent = fmtInr(ppnl);
         ppEl.className = "v " + (ppnl >= 0 ? "pos" : "neg");
-        const lockTag = pos.t1_locked ? " · 🎯 T1 LOCKED" : (pos.be_locked ? " · 🔒 BE LOCKED" : "");
+        const lockTag = pos.t1_locked
+          ? " · 🎯 T1 LOCKED"
+          : (pos.be_locked ? " · 🔒 BE LOCKED" : (pos.time_stop_armed ? " · ⏱️ TS ARMED" : ""));
         document.getElementById("pos-targets").textContent = "SL ₹" + pos.sl + " | T1 ₹" + pos.t1 + " | T2 ₹" + pos.t2 + lockTag;
         document.getElementById("pos-source").textContent = "Source: " + pos.source + " · Order #" + pos.order_id;
       }

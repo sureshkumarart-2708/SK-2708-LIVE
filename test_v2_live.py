@@ -261,6 +261,50 @@ class TestV2SahiLive(unittest.TestCase):
         self.assertIsNotNone(pick)
         self.assertGreaterEqual(pick["ltp"], 2.0)
 
+    def test_time_stop_cost_recovery_exit(self) -> None:
+        ag = agent_mod.LiveAgent()
+        self.assertFalse(ag.config["time_stop_exit"])
+
+        pos = {
+            "entry_ltp": 40.0,
+            "live_ltp": 40.0,
+            "peak_ltp": 40.0,
+            "sl": 28.0,
+            "t1": 56.0,
+            "t2": 84.0,
+            "qty": 65,
+            "source": "GAMMA_BLAST",
+            "entry_ts": 1000.0,
+        }
+        # Dip below entry by >= ₹0.50 arms Time-Stop
+        pos, reason = gamma_blast.update_trailing_sl(
+            pos, 37.5, breakeven_lock=True, time_stop_exit=True, now_ts=1050.0
+        )
+        self.assertIsNone(reason)
+        self.assertTrue(pos["went_below_entry"])
+        self.assertTrue(pos["time_stop_armed"])
+
+        # Before 2 mins (120s), recovery to +₹1 does NOT exit prematurely
+        pos, reason = gamma_blast.update_trailing_sl(
+            pos, 41.0, breakeven_lock=True, time_stop_exit=True, now_ts=1090.0
+        )
+        self.assertIsNone(reason)
+
+        # After 2 mins (120s+), recovery to entry + ₹1 exits cleanly
+        pos, reason = gamma_blast.update_trailing_sl(
+            pos, 41.0, breakeven_lock=True, time_stop_exit=True, now_ts=1130.0
+        )
+        self.assertIsNotNone(reason)
+        self.assertIn("Time-Stop Recovery +₹1", reason)
+
+        # After 10 mins (600s+), recovery to exact Cost (entry) exits cleanly
+        pos2 = dict(pos, be_locked=False, t1_locked=False, went_below_entry=True, entry_ts=1000.0)
+        pos2, reason2 = gamma_blast.update_trailing_sl(
+            pos2, 40.0, breakeven_lock=True, time_stop_exit=True, now_ts=1620.0
+        )
+        self.assertIsNotNone(reason2)
+        self.assertIn("Time-Stop Cost Exit", reason2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -202,9 +202,16 @@ def compute_sl_targets(entry_ltp: float, source: str = "QUANTUM") -> Dict[str, f
 
 
 def update_trailing_sl(
-    pos: Dict[str, Any], live_ltp: float, breakeven_lock: bool = False
+    pos: Dict[str, Any],
+    live_ltp: float,
+    breakeven_lock: bool = False,
+    time_stop_exit: bool = False,
+    now_ts: Optional[float] = None,
+    time_stop_sec: float = 600.0,
 ) -> Tuple[Dict[str, Any], Optional[str]]:
-    """Update peak LTP, optional +15% Breakeven Lock, and T1 Profit Lock. Returns (updated_pos, exit_reason_or_None)."""
+    """Update peak LTP, optional +15% Breakeven Lock, T1 Profit Lock, and Time-Stop Cost/+₹1 recovery exit."""
+    import time as _time
+
     ltp = float(live_ltp or 0.0)
     if ltp <= 0:
         return pos, None
@@ -214,6 +221,10 @@ def update_trailing_sl(
     sl = float(pos.get("sl") or 0.0)
     t1 = float(pos.get("t1") or 0.0)
     t2 = float(pos.get("t2") or 0.0)
+
+    # Track whether option dipped meaningfully below entry (₹0.50+) for Time-Stop recovery exit
+    if entry > 0 and ltp <= round(entry - 0.50, 2):
+        pos["went_below_entry"] = True
 
     # Optional Breakeven Lock: once +15% is reached, lock SL at Cost (+₹0.50)
     if breakeven_lock and entry > 0 and peak >= round(entry * 1.15, 2):
@@ -234,8 +245,27 @@ def update_trailing_sl(
     qty = int(pos.get("qty") or 0)
     pos["pnl"] = round((ltp - entry) * qty, 2)
 
+    cur_ts = float(now_ts if now_ts is not None else _time.time())
+    entry_ts = float(pos.get("entry_ts") or cur_ts)
+    elapsed = max(0.0, cur_ts - entry_ts)
+    armed = bool(
+        time_stop_exit
+        and pos.get("went_below_entry")
+        and not pos.get("be_locked")
+        and not pos.get("t1_locked")
+    )
+    pos["time_stop_armed"] = armed
+
     if sl > 0 and ltp <= sl:
         return pos, f"SL Hit (₹{ltp:.2f} <= ₹{sl:.2f})"
     if t2 > 0 and ltp >= t2 and str(pos.get("source") or "") != "GAMMA_BLAST":
         return pos, f"T2 Target Hit (₹{ltp:.2f} >= ₹{t2:.2f})"
+
+    # Optional Time-Stop Cost / +₹1 Recovery Exit for stagnant trades that dipped below entry
+    if armed:
+        if elapsed >= 120.0 and ltp >= round(entry + 1.00, 2):
+            return pos, f"Time-Stop Recovery +₹1 (₹{ltp:.2f} >= ₹{entry + 1.00:.2f})"
+        if elapsed >= float(time_stop_sec) and ltp >= round(entry, 2):
+            return pos, f"Time-Stop Cost Exit (₹{ltp:.2f} >= ₹{entry:.2f})"
+
     return pos, None

@@ -49,6 +49,7 @@ class LiveAgent:
             "auto_symbol_mode": "SENSEX",  # "SENSEX", "NIFTY", "BOTH"
             "pullback_entry": False,       # Default OFF: -3% LMT pullback entry
             "breakeven_lock": False,       # Default OFF: +15% -> Cost SL lock
+            "time_stop_exit": False,       # Default OFF: Dip recovery -> Cost/+₹1 exit
             "order_chaser": False,         # Default OFF: 800ms Speed Order Chaser
             "alpha_enabled": False,        # Default OFF: Master toggle for Pro Alpha
             "synthetic_lead": False,       # Default OFF: Synthetic Futures Lead
@@ -139,6 +140,8 @@ class LiveAgent:
                 self.config["pullback_entry"] = bool(updates["pullback_entry"])
             if "breakeven_lock" in updates:
                 self.config["breakeven_lock"] = bool(updates["breakeven_lock"])
+            if "time_stop_exit" in updates:
+                self.config["time_stop_exit"] = bool(updates["time_stop_exit"])
             if "order_chaser" in updates:
                 self.config["order_chaser"] = bool(updates["order_chaser"])
             if "alpha_enabled" in updates:
@@ -228,8 +231,12 @@ class LiveAgent:
                 with self._lock:
                     if self.active_position:
                         be_on = bool(self.config.get("breakeven_lock", False))
+                        ts_on = bool(self.config.get("time_stop_exit", False))
                         updated, exit_reason = gamma_blast.update_trailing_sl(
-                            self.active_position, live_ltp, breakeven_lock=be_on
+                            self.active_position,
+                            live_ltp,
+                            breakeven_lock=be_on,
+                            time_stop_exit=ts_on,
                         )
                         self.active_position = updated
                 if exit_reason and self.config.get("agent_enabled"):
@@ -421,6 +428,7 @@ class LiveAgent:
                 "source": source,
                 "order_id": res.get("order_id") or "--",
                 "entry_time": now_str,
+                "entry_ts": time.time(),
             }
             self.last_order_info = {
                 "order_id": res.get("order_id") or "--",
