@@ -122,7 +122,7 @@ class LiveAgent:
                 self.config["vix_shield"] = all(self.config["shield_filters"].values())
             if "lot_mode" in updates:
                 lm = str(updates["lot_mode"]).upper()
-                if lm in ("1", "2", "3", "4", "AUTO"):
+                if lm in ("1", "2", "3", "4", "5", "AUTO"):
                     self.config["lot_mode"] = lm
             if "strike_mode" in updates:
                 sm = str(updates["strike_mode"]).upper()
@@ -328,7 +328,7 @@ class LiveAgent:
         lot_size = int(info["lot_size"])
         lmode = str(self.config.get("lot_mode", "1")).upper()
         avail = float(self.funds.get("available_equity_fno") or 0.0)
-        if lmode in ("1", "2", "3", "4"):
+        if lmode in ("1", "2", "3", "4", "5"):
             lots = int(lmode)
         else:
             # AUTO = As per Capital

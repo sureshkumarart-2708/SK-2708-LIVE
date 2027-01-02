@@ -277,10 +277,21 @@
 
   <!-- 4. AGENT (MASTER) + APC + ALPHA + EXECUTION & CAPITAL GUARD + VIX SHIELD -->
   <div class="card">
-    <!-- 4.1 Top Row: AGENT + APC + Strike + Auto Index -->
+    <!-- 4.1 Top Row: AGENT + APC + Lots 1-5 + Strike + Auto Index -->
     <div class="agent-controls">
       <button id="btn-agent" class="off" onclick="toggleCfg('agent_enabled')">🤖 AGENT: OFF</button>
       <button id="btn-apc" onclick="toggleApc()" title="As Per Capital — பேலன்ஸ்க்கு ஏற்ப லாட்">💰 APC: OFF</button>
+
+      <div class="ctrl-block">
+        <span class="ctrl-lbl">Lots:</span>
+        <div class="btn-group" id="lot-btns">
+          <button data-lot="1" onclick="setCfg({lot_mode:'1'})">1</button>
+          <button data-lot="2" onclick="setCfg({lot_mode:'2'})">2</button>
+          <button data-lot="3" onclick="setCfg({lot_mode:'3'})">3</button>
+          <button data-lot="4" onclick="setCfg({lot_mode:'4'})">4</button>
+          <button data-lot="5" onclick="setCfg({lot_mode:'5'})">5</button>
+        </div>
+      </div>
 
       <div class="ctrl-block">
         <span class="ctrl-lbl">Strike:</span>
@@ -618,8 +629,12 @@
 
       const apcOn = String(cfg.lot_mode || "1").toUpperCase() === "AUTO";
       const apcBtn = document.getElementById("btn-apc");
-      apcBtn.textContent = apcOn ? "💰 APC: ON" : ("💰 APC: OFF (" + (cfg.lot_mode || "1") + "L)");
+      apcBtn.textContent = apcOn ? "💰 APC: ON" : "💰 APC: OFF";
       apcBtn.className = apcOn ? "apc-on" : "";
+
+      document.querySelectorAll("#lot-btns button").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-lot") === String(cfg.lot_mode));
+      });
 
       document.querySelectorAll("#strike-btns button").forEach(b => {
         b.classList.toggle("active", b.getAttribute("data-strike") === String(cfg.strike_mode));

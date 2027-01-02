@@ -70,7 +70,7 @@ def select_strike(
             continue
 
         # Determine lots
-        if lmode in ("1", "2", "3", "4"):
+        if lmode in ("1", "2", "3", "4", "5"):
             req_lots = int(lmode)
         else:
             # AUTO = As per Capital (95% of real Sahi balance)
